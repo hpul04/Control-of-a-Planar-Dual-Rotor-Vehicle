@@ -384,4 +384,32 @@ legend('Gain-only', 'Lead-lag', ...
 
 saveFig(f, 'F3_ramp_comparison', cfg);
 
+%% F.4 - Altitude outer loop
+
+wcOuterTarget = Wgcw / 5;
+
+TwAtTarget = evalfr(Tw, 1i*wcOuterTarget);
+kh = wcOuterTarget / abs(TwAtTarget);
+
+LyOut = kh * Tw / s;
+Ty = feedback(LyOut, 1);
+
+[GMout, PMout, ~, Wgcout] = margin(LyOut);
+Mout = allmargin(LyOut);
+
+fprintf('\n--- F.4 Altitude outer loop ---\n');
+fprintf('kh                = %.6f 1/s\n', kh);
+fprintf('Outer crossover   = %.6f rad/s\n', Wgcout);
+fprintf('Outer PM          = %.2f deg\n', PMout);
+fprintf('Inner/outer ratio = %.6f\n', Wgcw/Wgcout);
+fprintf('Outer stable      = %d\n', Mout.Stable);
+
+disp('Outer-loop closed-loop poles:');
+disp(pole(Ty));
+
+f = figure('Name', 'F.4 Altitude outer loop');
+margin(LyOut);
+grid on;
+title('F.4 - Altitude outer loop');
+saveFig(f, 'F4_altitude_outer_loop', cfg);
 end
