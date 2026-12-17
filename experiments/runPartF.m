@@ -1,0 +1,241 @@
+function runPartF(P, cfg)
+
+s = tf('s');
+
+%% F.1 - Gain-only baseline
+
+Gw = P.Ky / (s * (P.tau_m*s + 1));
+
+PM_des = 60;
+ay = 0.05;
+
+% Phase condition
+wc0 = tand(90 - PM_des) / P.tau_m;
+
+% Magnitude condition
+K0 = wc0 * sqrt(1 + (P.tau_m*wc0)^2) / P.Ky;
+
+% Open-loop and closed-loop systems
+Cw0 = K0;
+L0 = Cw0 * Gw;
+Tw0 = feedback(L0, 1);
+
+% Stability margins
+[GM0, PM0, Wpc0, Wgc0] = margin(L0);
+
+% Steady-state error
+Kr0 = K0 * P.Ky;
+ess_step = 0;
+ess_ramp = ay / Kr0;
+
+%% Numerical results
+
+fprintf('\n--- F.1 Gain-only baseline ---\n');
+fprintf('K0               = %.6f\n', K0);
+fprintf('Crossover        = %.6f rad/s\n', Wgc0);
+fprintf('Phase margin     = %.2f deg\n', PM0);
+fprintf('Gain margin      = %.2f dB\n', 20*log10(GM0));
+fprintf('Kr0              = %.6f\n', Kr0);
+fprintf('Step error       = %.6f m/s\n', ess_step);
+fprintf('Ramp error       = %.6f m/s\n', ess_ramp);
+
+disp('Closed-loop poles:');
+disp(pole(Tw0));
+
+%% Bode plot
+
+f = figure('Name', 'F.1 Gain-only baseline');
+margin(L0);
+grid on;
+title('F.1 - Gain-only vertical-speed loop');
+
+saveFig(f, 'F1_gain_only_bode', cfg);
+
+%% F.2 - Lead-lag synthesis
+
+% Required ramp error constant
+Kc = P.cr * K0;
+
+% Gain-only system with increased DC gain
+Lc = Kc * Gw;
+
+% Desired crossover frequency
+wc = 1 / P.tau_m;
+
+% Lead compensator
+phiMax = 25;
+
+Nl = (1 + sind(phiMax)) / ...
+    (1 - sind(phiMax));
+
+zl = wc / sqrt(Nl);
+pl = Nl * zl;
+
+Flead = Nl * (s + zl) / (s + pl);
+
+% Lag compensator
+zg = wc / 10;
+
+M = abs(evalfr(Kc * Gw * Flead, 1i*wc));
+
+beta = sqrt( ...
+    (M^2 * (wc^2 + zg^2) - zg^2) / wc^2);
+
+pg = zg / beta;
+
+Flag = (1/beta) * (s + zg) / (s + pg);
+
+% Final lead-lag controller
+Cw = Kc * Flead * Flag;
+
+% Open-loop and closed-loop systems
+Lw = Cw * Gw;
+Tw = feedback(Lw, 1);
+
+% Stability margins
+[GMc, PMc, ~, Wgcc] = margin(Lc);
+[GMw, PMw, ~, Wgcw] = margin(Lw);
+
+Kr = P.Ky * dcgain(Cw);
+
+%% F.2 Numerical results
+
+fprintf('\n--- F.2 Lead-lag synthesis ---\n');
+
+fprintf('Kc                = %.6f\n', Kc);
+fprintf('Nl                = %.6f\n', Nl);
+fprintf('Lead zero         = %.6f\n', -zl);
+fprintf('Lead pole         = %.6f\n', -pl);
+fprintf('Beta              = %.6f\n', beta);
+fprintf('Lag zero          = %.6f\n', -zg);
+fprintf('Lag pole          = %.6f\n', -pg);
+
+fprintf('\nGain-only with increased Kc:\n');
+fprintf('Crossover         = %.6f rad/s\n', Wgcc);
+fprintf('Phase margin      = %.2f deg\n', PMc);
+
+fprintf('\nFinal lead-lag design:\n');
+fprintf('Crossover         = %.6f rad/s\n', Wgcw);
+fprintf('Phase margin      = %.2f deg\n', PMw);
+fprintf('Gain margin       = %.2f dB\n', 20*log10(GMw));
+fprintf('tau_m * wc        = %.6f\n', P.tau_m*Wgcw);
+fprintf('Kr                = %.6f\n', Kr);
+fprintf('Kr/Kr0            = %.6f\n', Kr/Kr0);
+fprintf('Ramp error        = %.6f m/s\n', ay/Kr);
+
+disp('Closed-loop poles:');
+disp(pole(Tw));
+
+disp('All stability margins:');
+disp(allmargin(Lw));
+
+%% F.2 Figures
+
+f = figure('Name', 'F.2 Increased gain');
+margin(Lc);
+grid on;
+title('F.2 - Increased gain without compensation');
+saveFig(f, 'F2_increased_gain_bode', cfg);
+
+f = figure('Name', 'F.2 Lead-lag design');
+margin(Lw);
+grid on;
+title('F.2 - Final lead-lag compensated loop');
+saveFig(f, 'F2_lead_lag_bode', cfg);
+
+%% F.2 Bode comparison with crossover markers
+
+w = logspace(-2, 3, 2000);
+
+systems = {L0, Lc, Lw};
+
+names = {'Baseline K_0', ...
+    'Increased K_c', ...
+    'Lead-lag compensated'};
+
+wcross = [Wgc0, Wgcc, Wgcw];
+PM = [PM0, PMc, PMw];
+
+colors = lines(3);
+
+f = figure('Name', 'F.2 Bode comparison');
+
+% Magnitude plot
+subplot(2,1,1);
+hold on; grid on;
+
+for k = 1:3
+    [mag, ~] = bode(systems{k}, w);
+
+    semilogx(w, 20*log10(squeeze(mag)), ...
+        'Color', colors(k,:), ...
+        'LineWidth', 1.5, ...
+        'DisplayName', names{k});
+end
+
+yline(0, 'k--', 'HandleVisibility', 'off');
+
+for k = 1:3
+
+    plot(wcross(k), 0, 'o', ...
+        'Color', colors(k,:), ...
+        'MarkerFaceColor', colors(k,:), ...
+        'HandleVisibility', 'off');
+
+    xline(wcross(k), ':', ...
+        sprintf('%.2f rad/s', wcross(k)), ...
+        'Color', colors(k,:), ...
+        'HandleVisibility', 'off');
+end
+
+set(gca, 'XScale', 'log');
+xlim([w(1), w(end)]);
+ylabel('Magnitude (dB)');
+title('F.2 - Open-loop frequency responses');
+legend('Location', 'northeast');
+
+% Phase plot
+subplot(2,1,2);
+hold on; grid on;
+
+for k = 1:3
+    [~, phase] = bode(systems{k}, w);
+
+    semilogx(w, squeeze(phase), ...
+        'Color', colors(k,:), ...
+        'LineWidth', 1.5, ...
+        'DisplayName', names{k});
+end
+
+yline(-180, 'k--', 'HandleVisibility', 'off');
+
+for k = 1:3
+
+    phaseCross = -180 + PM(k);
+
+    plot(wcross(k), phaseCross, 'o', ...
+        'Color', colors(k,:), ...
+        'MarkerFaceColor', colors(k,:), ...
+        'HandleVisibility', 'off');
+
+    % Phase margin indicator
+    plot([wcross(k), wcross(k)], ...
+        [-180, phaseCross], '--', ...
+        'Color', colors(k,:), ...
+        'LineWidth', 1.2, ...
+        'HandleVisibility', 'off');
+
+    text(wcross(k)*1.08, phaseCross, ...
+        sprintf('PM = %.2f°', PM(k)), ...
+        'Color', colors(k,:), ...
+        'FontSize', 10);
+end
+
+set(gca, 'XScale', 'log');
+xlim([w(1), w(end)]);
+xlabel('Frequency (rad/s)');
+ylabel('Phase (deg)');
+
+saveFig(f, 'F2_bode_comparison', cfg);
+
+end

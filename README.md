@@ -1,7 +1,5 @@
 # KON314E — Team 04: Planar Dual-Rotor Vehicle
 
-**Integration checkpoint — Parts A–E.** Not a final submission. Parts F–I and the final report and slide PDFs still need to be completed. The final deliverable must include `report.pdf` and `presentation.pdf` in this root folder.
-
 ## Requirements
 
 - MATLAB with Control System Toolbox; Simulink for the provided editable model.
@@ -50,7 +48,3 @@ A: ode45 with RelTol 1e-8, AbsTol 1e-10, MaxStep 0.005 s; hover initial states u
 - Baseline numerical outputs still need to be compared with runs of the original scripts. MATLAB/Simulink was not available in the integration environment.
 - Verify C.2/C.3/D.3 targets and E constraints. Complete theoretical derivations, labels and report explanations, and check the Simulink output and animator on MATLAB.
 - Future sections: F (frequency-domain vertical loop), G (classical robustness and delay), H (state feedback), I (two-vehicle payload mission). They are not implemented in this checkpoint; controller selection and mission launch instructions will be extended with them.
-
-## Contributions and AI use
-
-Member 1: initial A/B models and experiments. Member 2: classical C/D/E scripts and Simulink model. ChatGPT assisted with code organization, wrapper implementations, basic metric handling and documentation. Team must complete the final contribution and AI-use declaration according to course requirements.
