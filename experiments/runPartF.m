@@ -238,4 +238,150 @@ ylabel('Phase (deg)');
 
 saveFig(f, 'F2_bode_comparison', cfg);
 
+%% F.3 - Linear tracking comparison
+
+% Reference-to-control transfer functions
+Tu0 = feedback(tf(K0), Gw);
+Tu  = feedback(Cw, Gw);
+
+%% F.3.1 - Step reference
+
+tStep = (0:0.001:12)';
+Astep = 0.2;
+
+rStep = Astep * ones(size(tStep));
+
+% Vertical-speed responses
+wStep0 = lsim(Tw0, rStep, tStep);
+wStep  = lsim(Tw,  rStep, tStep);
+
+% Control signals
+uStep0 = lsim(Tu0, rStep, tStep);
+uStep  = lsim(Tu,  rStep, tStep);
+
+% Step response metrics
+info0 = stepinfo(wStep0, tStep, Astep);
+info  = stepinfo(wStep,  tStep, Astep);
+
+% Control effort (aggregate perturbation voltage)
+Eu0 = trapz(tStep, uStep0.^2);
+Eu  = trapz(tStep, uStep.^2);
+
+StepResults = table( ...
+    [info0.RiseTime; info.RiseTime], ...
+    [info0.SettlingTime; info.SettlingTime], ...
+    [info0.Overshoot; info.Overshoot], ...
+    [Eu0; Eu], ...
+    'VariableNames', ...
+    {'RiseTime', 'SettlingTime', ...
+     'Overshoot_percent', 'ControlEffort'}, ...
+    'RowNames', {'GainOnly', 'LeadLag'});
+
+fprintf('\n--- F.3.1 Step response comparison ---\n');
+disp(StepResults);
+
+%% Step response figures
+
+f = figure('Name', 'F.3 Step comparison');
+
+subplot(3,1,1);
+plot(tStep, rStep, 'k--', 'LineWidth', 1.2);
+hold on;
+plot(tStep, wStep0, 'LineWidth', 1.5);
+plot(tStep, wStep, 'LineWidth', 1.5);
+grid on;
+ylabel('Vertical speed (m/s)');
+title('F.3 - Speed step tracking');
+legend('Reference', 'Gain-only', 'Lead-lag');
+
+subplot(3,1,2);
+plot(tStep, rStep-wStep0, 'LineWidth', 1.5);
+hold on;
+plot(tStep, rStep-wStep, 'LineWidth', 1.5);
+grid on;
+ylabel('Tracking error (m/s)');
+legend('Gain-only', 'Lead-lag');
+
+subplot(3,1,3);
+plot(tStep, uStep0, 'LineWidth', 1.5);
+hold on;
+plot(tStep, uStep, 'LineWidth', 1.5);
+grid on;
+ylabel('u_\Sigma (V)');
+xlabel('Time (s)');
+legend('Gain-only', 'Lead-lag');
+
+saveFig(f, 'F3_step_comparison', cfg);
+
+%% F.3.2 - Ramp reference
+
+tRamp = (0:0.001:20)';
+rRamp = ay * tRamp;
+
+% Vertical-speed responses
+wRamp0 = lsim(Tw0, rRamp, tRamp);
+wRamp  = lsim(Tw,  rRamp, tRamp);
+
+% Tracking errors
+eRamp0 = rRamp - wRamp0;
+eRamp  = rRamp - wRamp;
+
+% Theoretical steady-state errors
+ess0 = ay / Kr0;
+essLL = ay / Kr;
+
+% Simulated steady-state errors
+% Average over the final 2 seconds
+idx = tRamp >= tRamp(end)-2;
+
+essSim0 = mean(eRamp0(idx));
+essSimLL = mean(eRamp(idx));
+
+RampResults = table( ...
+    [Kr0; Kr], ...
+    [ess0; essLL], ...
+    [essSim0; essSimLL], ...
+    'VariableNames', ...
+    {'Kr', 'TheoreticalError', 'SimulatedError'}, ...
+    'RowNames', {'GainOnly', 'LeadLag'});
+
+fprintf('\n--- F.3.2 Ramp tracking comparison ---\n');
+disp(RampResults);
+
+fprintf('Theoretical improvement = %.4f\n', ...
+    ess0/essLL);
+
+fprintf('Simulated improvement   = %.4f\n', ...
+    essSim0/essSimLL);
+
+%% Ramp response figures
+
+f = figure('Name', 'F.3 Ramp comparison');
+
+subplot(2,1,1);
+plot(tRamp, rRamp, 'k--', 'LineWidth', 1.2);
+hold on;
+plot(tRamp, wRamp0, 'LineWidth', 1.5);
+plot(tRamp, wRamp, 'LineWidth', 1.5);
+grid on;
+ylabel('Vertical speed (m/s)');
+title('F.3 - Speed ramp tracking');
+legend('Reference', 'Gain-only', 'Lead-lag');
+
+subplot(2,1,2);
+plot(tRamp, eRamp0, 'LineWidth', 1.5);
+hold on;
+plot(tRamp, eRamp, 'LineWidth', 1.5);
+
+yline(ess0, 'b--', 'Theoretical gain-only');
+yline(essLL, 'r--', 'Theoretical lead-lag');
+
+grid on;
+ylabel('Tracking error (m/s)');
+xlabel('Time (s)');
+legend('Gain-only', 'Lead-lag', ...
+       'Location', 'best');
+
+saveFig(f, 'F3_ramp_comparison', cfg);
+
 end
