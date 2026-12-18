@@ -12,6 +12,14 @@ function S = simulateClassical(P, G, o)
     V = zeros(N,2);  VC = zeros(N,2); Z = zeros(N,8);
     S.ground = false;  kEnd = N;
 
+    if ~strcmpi(o.verticalMode, 'PID')
+        Cd = c2d(ss(o.Cw), dt, 'zoh');
+        [Ac, Bc, Cc, Dc] = ssdata(Cd);
+        xc = zeros(size(Ac,1),1);
+    end
+
+    WREF = zeros(N,1);
+
     for k = 1:N
         rc = o.ref(t(k));
         if G.Tf > 0
@@ -23,7 +31,31 @@ function S = simulateClassical(P, G, o)
         end
         x = zp(1);  y = zp(3);  phi = zp(5);  yp = y - 1;
 
-        uS = G.pid.KP*(G.pid.b*yr - yp) - G.pid.KD*(yp - xfy)/tauD + Iy;
+        switch lower(o.verticalMode)
+            case 'pid'
+                uS = G.pid.KP*(G.pid.b*yr - yp) ...
+                    - G.pid.KD*(yp - xfy)/tauD + Iy;
+
+            case 'speed'
+                wr = rc(2);
+                ew = wr - zp(4);
+
+                uS = Cc*xc + Dc*ew;
+                xc = Ac*xc + Bc*ew;
+
+                WREF(k) = wr;
+
+            case 'cascade'
+                wr = o.kh*(rc(2) - y);
+                wr = max(-o.wMax, min(o.wMax, wr));
+                ew = wr - zp(4);
+
+                uS = Cc*xc + Dc*ew;
+                xc = Ac*xc + Bc*ew;
+
+                WREF(k) = wr;
+        end
+
         if o.xLoop
             pr = -(G.gx(1)*(xr - x) - G.gx(2)*(x - xfx)/tauD);
             pr = min(G.phiRefMax, max(-G.phiRefMax, pr));
@@ -45,7 +77,11 @@ function S = simulateClassical(P, G, o)
         XREF(k) = rc(1);  YREF(k) = rc(2);  IY(k) = Iy;
         V(k,:) = v.';  VC(k,:) = vc.'; Z(k,:) = zp.';
 
-        Iy  = Iy + dt*(G.pid.KI*(yr - yp) + G.aw*G.kaw*(uSact - uS));
+        if strcmpi(o.verticalMode, 'PID')
+            Iy = Iy + dt*(G.pid.KI*(yr - yp) ...
+                + G.aw*G.kaw*(uSact - uS));
+        end
+
         xfy = xfy + alf*(yp - xfy);
         xfp = xfp + alf*(phi - xfp);
         xfx = xfx + alf*(x - xfx);
@@ -67,4 +103,5 @@ function S = simulateClassical(P, G, o)
     S.phiRef = PR(j);  S.xref = XREF(j);  S.yref = YREF(j);  S.Iy = IY(j);
     S.v = V(j,:);  S.vcmd = VC(j,:);
     S.z = Z(j,:); S.wy = Z(j,4); S.omega = Z(j,7:8);
+    S.wref = WREF(j);
 end
