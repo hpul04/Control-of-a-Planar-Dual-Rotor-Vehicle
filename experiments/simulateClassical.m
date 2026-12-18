@@ -18,6 +18,13 @@ function S = simulateClassical(P, G, o)
         xc = zeros(size(Ac,1),1);
     end
 
+    if ~isfield(o, 'Td')
+        o.Td = 0;
+    end
+
+    delaySteps = round(o.Td/dt);
+    VL = zeros(N,2);
+
     WREF = zeros(N,1);
 
     for k = 1:N
@@ -73,9 +80,17 @@ function S = simulateClassical(P, G, o)
         end
         uSact = sum(v) - 2*v0;
 
+        VL(k,:) = v.';
+
+        if k > delaySteps
+            vApplied = VL(k-delaySteps,:).';
+        else
+            vApplied = [v0; v0];
+        end
+
         X(k) = x;  VX(k) = zp(2);  Yv(k) = y;  PHI(k) = phi;  PR(k) = pr;
         XREF(k) = rc(1);  YREF(k) = rc(2);  IY(k) = Iy;
-        V(k,:) = v.';  VC(k,:) = vc.'; Z(k,:) = zp.';
+        V(k,:) = vApplied.';  VC(k,:) = vc.'; Z(k,:) = zp.';
 
         if strcmpi(o.verticalMode, 'PID')
             Iy = Iy + dt*(G.pid.KI*(yr - yp) ...
@@ -87,10 +102,10 @@ function S = simulateClassical(P, G, o)
         xfx = xfx + alf*(x - xfx);
 
         d  = o.dist(t(k));
-        k1 = plantRHS(zp, v, P, d);
-        k2 = plantRHS(zp + dt/2*k1, v, P, d);
-        k3 = plantRHS(zp + dt/2*k2, v, P, d);
-        k4 = plantRHS(zp + dt*k3, v, P, d);
+        k1 = plantRHS(zp, vApplied, P, d);
+        k2 = plantRHS(zp + dt/2*k1, vApplied, P, d);
+        k3 = plantRHS(zp + dt/2*k2, vApplied, P, d);
+        k4 = plantRHS(zp + dt*k3, vApplied, P, d);
         zp = zp + dt/6*(k1 + 2*k2 + 2*k3 + k4);
 
         if zp(3) <= 0
@@ -104,4 +119,6 @@ function S = simulateClassical(P, G, o)
     S.v = V(j,:);  S.vcmd = VC(j,:);
     S.z = Z(j,:); S.wy = Z(j,4); S.omega = Z(j,7:8);
     S.wref = WREF(j);
+    S.vlim = VL(j,:);
+    S.Td = delaySteps*dt;
 end

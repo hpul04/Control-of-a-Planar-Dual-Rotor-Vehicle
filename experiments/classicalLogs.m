@@ -8,4 +8,8 @@ L.x_ref = [t S.xref]; L.y_ref = [t S.yref]; L.phi_ref = [t S.phiRef];
 if isfield(S,'omega')
     L.omega1 = [t S.omega(:,1)]; L.omega2 = [t S.omega(:,2)];
 end
+if isfield(S, 'vlim') && isfield(S, 'Td') && S.Td > 0
+    L.v1_lim = [t S.vlim(:,1)];
+    L.v2_lim = [t S.vlim(:,2)];
+end
 end

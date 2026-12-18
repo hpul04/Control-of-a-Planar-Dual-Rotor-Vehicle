@@ -4,4 +4,5 @@ o.ref = ref;  o.dist = dist;
 o.xLoop = xLoop;  o.rateLimit = rateLimit;
 o.verticalMode = 'PID';
 o.wMax = Inf;
+o.Td = 0;
 end
