@@ -21,20 +21,21 @@ if ~isempty(te)
 end
 
 for k = 1:length(t)
-    Z_dot(:,k) = NonlinearModel(Z(k,:), P.v0, P.v0, 0, 0, 0, P);
+    Z_dot(:,k) = NonlinearModel(Z(k,:), P.v0, P.v0, 0, 0, 0, P); % state derivatives
 end
+
 fprintf('A.2 maximum state derivative: %.3e\n', max(abs(Z_dot), [], "all"));
 
 %% Common Voltage Test Part A - 3
 
 tspanA = 0:0.002:1;
-dv_common = 0.2;
+dv_common = 0.2; % common voltage change value
 
 % Test A common voltage change
 dv1 = @(t) dv_common;
 dv2 = @(t) dv_common;
 
-% Predicted y acceleration
+% Predicted y accelleration
 y_ddot_pred = P.Ky * (2 * dv_common);
 
 [t_nl, Z_nl, teA] = ode45(@(t, z) NonlinearModel(z, P.v0 + dv1(t), P.v0 + dv2(t), 0, 0, 0, P), tspanA, z0,opt_nl); % Output is the z(t) state matrix.
@@ -45,7 +46,7 @@ if ~isempty(teA)
     fprintf('Test A ground contact: t = %.4f s\n', teA(1));
 end
 
-Z_lin = d_Z_lin + z0;
+Z_lin = d_Z_lin + z0; % state values from linear model
 
 Z_dot_nl = zeros(size(Z_nl'));
 Z_dot_lin = zeros(size(d_Z_lin'));
@@ -57,6 +58,8 @@ end
 for k = 1:length(t_lin)
     Z_dot_lin(:,k) = LinearModel(d_Z_lin(k,:), dv1(t_lin(k)), dv2(t_lin(k)), 0, 0, 0, P);
 end
+
+% Graphs
 fA3a = figure('Name', 'Common Voltage Change');
 subplot(2,1,1);
 plot(t_nl, Z_dot_nl(4, :), 'b', 'LineWidth', 1.5); hold on;
@@ -104,7 +107,7 @@ for k = 1:length(tB_lin)
     ZdotB_lin(:, k) = LinearModel(dZB_lin(k, :), dv1_B(tB_lin(k)), dv2_B(tB_lin(k)), 0, 0, 0, P);
 end
 
-% Test B Graphs
+% Graphs
 fA3b = figure('Name', 'Differential Voltage Change');
 subplot(2,2,1);
 plot(tB_nl, ZdotB_nl(6, :), 'b', 'LineWidth', 1.5); hold on;
@@ -137,7 +140,9 @@ legend('Nonlinear', 'Linear', 'Location', 'best');
 title('Altitude Deviation');
 
 %% Different phi angles Part A - 4
+% Different phi angles
 phi_zero = [deg2rad(2), deg2rad(10), deg2rad(25)];
+
 tspanPhi = [0,1];
 
 fA4 = figure('Name', 'Different Initial Phi Angle Test');

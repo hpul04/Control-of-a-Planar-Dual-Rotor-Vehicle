@@ -1,4 +1,18 @@
 function z_delta_dot = LinearModel(z_delta, v1_delta, v2_delta, dx, dy, dphi, P)
+% LINEARMODEL Linearized eight-state plant model about hover equilibrium.
+%
+% PARAMS
+%   dz   -> state deviation vector (dz = z - z0)
+%   dv1  -> input voltage deviation on motor 1 (v1 - P.v0) [V]
+%   dv2  -> input voltage deviation on motor 2 (v2 - P.v0) [V]
+%   dx   -> external disturbance force in the x-direction [N]
+%   dy   -> external disturbance force in the y-direction [N]
+%   dphi -> external disturbance torque about the phi-axis [N*m]
+%   P    -> teamParameters
+%
+% OUTPUT
+%   dz_dot -> time derivative of the state deviation vector
+
 phi = z_delta(5);
 w1_delta = z_delta(7);
 w2_delta = z_delta(8);
