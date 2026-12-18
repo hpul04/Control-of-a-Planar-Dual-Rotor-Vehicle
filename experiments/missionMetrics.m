@@ -8,7 +8,11 @@ function R = missionMetrics(S, P)
     R.max_phi_deg = rad2deg(max(abs(S.phi)));
     R.min_y       = min(S.y);
     R.peak_V      = max(S.v(:));
-    lim           = abs(S.v - S.vcmd) > 1e-9;
+    if isfield(S, 'vlim')
+        lim       = abs(S.vlim - S.vcmd) > 1e-9;
+    else
+        lim       = abs(S.v - S.vcmd) > 1e-9;
+    end
     R.lim_frac_1  = mean(lim(:,1));
     R.lim_frac_2  = mean(lim(:,2));
     R.Eu          = trapz(t, sum((S.v - P.v0).^2, 2));

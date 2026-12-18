@@ -412,4 +412,151 @@ margin(LyOut);
 grid on;
 title('F.4 - Altitude outer loop');
 saveFig(f, 'F4_altitude_outer_loop', cfg);
+
+%% F.5.1 - Nonlinear speed control
+
+G = classicalGains(P);
+
+ref = @(t) [0; 0.2*(t >= 1 && t < 6)];
+dist = @(t) zeros(3,1);
+
+o = simOpts(12, 0.001, 0, ref, dist, false, true);
+
+o.verticalMode = 'speed';
+o.Cw = Cw;
+
+S = simulateClassical(P, G, o);
+
+fprintf('\n--- F.5.1 Nonlinear speed control ---\n');
+fprintf('Final altitude = %.4f m\n', S.y(end));
+fprintf('Final speed    = %.6f m/s\n', S.wy(end));
+fprintf('Peak voltage   = %.4f V\n', max(S.v(:)));
+fprintf('Min voltage    = %.4f V\n', min(S.v(:)));
+fprintf('Ground contact = %d\n', S.ground);
+
+f = figure('Name', 'F.5.1 Nonlinear speed control');
+
+subplot(3,1,1);
+plot(S.t, S.wref, 'k--', S.t, S.wy, 'b');
+grid on;
+ylabel('Vertical speed (m/s)');
+title('F.5.1 - Nonlinear speed tracking');
+legend('Reference', 'Actual');
+
+subplot(3,1,2);
+plot(S.t, S.y);
+grid on;
+ylabel('Altitude (m)');
+
+subplot(3,1,3);
+plot(S.t, S.vcmd(:,1), 'k--', S.t, S.v(:,1), 'b');
+hold on;
+yline(P.Vmax, 'r--');
+yline(0, 'r--');
+grid on;
+ylabel('Motor voltage (V)');
+xlabel('Time (s)');
+legend('Requested', 'Applied');
+
+saveFig(f, 'F5_nonlinear_speed', cfg);
+
+%% F.5.2 - Nonlinear altitude comparison
+
+ref = @(t) [0; 1 + 0.5*(t >= 1)];
+dist = @(t) [0; -0.10*P.m*P.g*(t >= 8); 0];
+
+o = simOpts(25, 0.001, 0, ref, dist, false, true);
+
+% Lead-lag cascade
+o.verticalMode = 'cascade';
+o.Cw = Cw;
+o.kh = kh;
+o.wMax = 0.3;
+
+SLL = simulateClassical(P, G, o);
+
+% Part C altitude PID
+o.verticalMode = 'PID';
+
+SPID = simulateClassical(P, G, o);
+
+% Tracking errors
+eLL = SLL.yref - SLL.y;
+ePID = SPID.yref - SPID.y;
+
+% Speed reference before limiter
+wrefRaw = kh*eLL;
+
+%% Comparison figure
+
+f = figure('Name', 'F.5 Altitude comparison');
+
+subplot(4,1,1);
+plot(SLL.t, SLL.yref, 'k--', ...
+     SLL.t, SLL.y, 'b', ...
+     SPID.t, SPID.y, 'r');
+xline(8, 'k:');
+grid on;
+ylabel('Altitude (m)');
+legend('Reference', 'Cascade', 'PID');
+
+subplot(4,1,2);
+plot(SLL.t, eLL, 'b', SPID.t, ePID, 'r');
+xline(8, 'k:');
+grid on;
+ylabel('Error (m)');
+legend('Cascade', 'PID');
+
+subplot(4,1,3);
+plot(SLL.t, wrefRaw, 'k--', ...
+     SLL.t, SLL.wref, 'r', ...
+     SLL.t, SLL.wy, 'b');
+yline(0.3, 'k:');
+yline(-0.3, 'k:');
+grid on;
+ylabel('Speed (m/s)');
+legend('Before limiter', 'After limiter', 'Actual');
+
+subplot(4,1,4);
+plot(SLL.t, SLL.v(:,1), 'b', ...
+     SPID.t, SPID.v(:,1), 'r');
+yline(P.Vmax, 'k--');
+yline(0, 'k--');
+grid on;
+ylabel('Motor voltage (V)');
+xlabel('Time (s)');
+legend('Cascade', 'PID');
+
+saveFig(f, 'F5_altitude_comparison', cfg);
+
+%% F.5.3 - Performance comparison
+
+Keq = dcgain(Cw)*kh;
+essTheory = 0.1*P.g/(P.Ky*Keq);
+
+essLL = mean(eLL(SLL.t >= 23));
+essPID = mean(ePID(SPID.t >= 23));
+
+EuLL = trapz(SLL.t, sum((SLL.v-P.v0).^2, 2));
+EuPID = trapz(SPID.t, sum((SPID.v-P.v0).^2, 2));
+
+Results = table( ...
+    [rms(eLL); rms(ePID)], ...
+    [essLL; essPID], ...
+    [max(abs(eLL(SLL.t >= 8))); ...
+     max(abs(ePID(SPID.t >= 8)))], ...
+    [EuLL; EuPID], ...
+    [max(SLL.v(:)); max(SPID.v(:))], ...
+    'VariableNames', ...
+    {'RMSError', 'FinalOffset', 'MaxDisturbanceError', ...
+     'ControlEffort', 'PeakVoltage'}, ...
+    'RowNames', {'Cascade', 'PID'});
+
+fprintf('\n--- F.5.3 Performance comparison ---\n');
+disp(Results);
+
+fprintf('Equivalent gain   = %.6f V/m\n', Keq);
+fprintf('Predicted offset  = %.6f m\n', essTheory);
+fprintf('Simulated offset  = %.6f m\n', essLL);
+
 end
