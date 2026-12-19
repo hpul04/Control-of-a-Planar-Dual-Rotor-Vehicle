@@ -1,0 +1,1868 @@
+\section{State Feedback with Integral Action}
+\label{sec:partH}
+
+In this part, a state-feedback controller with integral action is
+designed as an alternative to the classical controllers developed
+in Parts C--E. The altitude and horizontal dynamics are treated as
+two separate SISO subsystems based on the linearized hover model
+introduced in Part A. Integral action is incorporated to eliminate
+steady-state tracking errors and reject constant external disturbances.
+
+\subsection{State-Space Models and Controllability Analysis}
+
+The altitude and horizontal subsystem state vectors are defined as
+
+\begin{equation}
+z_y =
+\begin{bmatrix}
+\delta y & \delta \dot{y} & \omega_\Sigma
+\end{bmatrix}^{T},
+\end{equation}
+
+\begin{equation}
+z_x =
+\begin{bmatrix}
+\delta x & \delta \dot{x} & \phi &
+\dot{\phi} & \omega_\Delta
+\end{bmatrix}^{T},
+\end{equation}
+
+where the collective and differential rotor-speed perturbations are
+
+\begin{align}
+\omega_\Sigma &= \omega_1+\omega_2-2\omega_0,\\
+\omega_\Delta &= \omega_2-\omega_1.
+\end{align}
+
+The altitude subsystem is represented by
+
+\begin{equation}
+A_y =
+\begin{bmatrix}
+0 & 1 & 0\\
+0 & 0 & k_T/m\\
+0 & 0 & -1/\tau_m
+\end{bmatrix},
+\qquad
+B_y =
+\begin{bmatrix}
+0\\
+0\\
+k_v/\tau_m
+\end{bmatrix},
+\qquad
+H_y =
+\begin{bmatrix}
+1 & 0 & 0
+\end{bmatrix}.
+\end{equation}
+
+Similarly, the horizontal subsystem is represented by
+
+\begin{equation}
+A_x =
+\begin{bmatrix}
+0 & 1 & 0 & 0 & 0\\
+0 & 0 & -g & 0 & 0\\
+0 & 0 & 0 & 1 & 0\\
+0 & 0 & 0 & 0 & lk_T/J\\
+0 & 0 & 0 & 0 & -1/\tau_m
+\end{bmatrix},
+\qquad
+B_x =
+\begin{bmatrix}
+0\\
+0\\
+0\\
+0\\
+k_v/\tau_m
+\end{bmatrix},
+\qquad
+H_x =
+\begin{bmatrix}
+1 & 0 & 0 & 0 & 0
+\end{bmatrix}.
+\end{equation}
+
+To achieve zero steady-state tracking error for constant position
+references, an additional integral state is introduced:
+
+\begin{equation}
+\dot{\eta}=r-Hz.
+\end{equation}
+
+The augmented state-space representation becomes
+
+\begin{equation}
+\begin{bmatrix}
+\dot{z}\\
+\dot{\eta}
+\end{bmatrix}
+=
+\underbrace{
+\begin{bmatrix}
+A & 0\\
+-H & 0
+\end{bmatrix}}_{A_a}
+\begin{bmatrix}
+z\\
+\eta
+\end{bmatrix}
++
+\underbrace{
+\begin{bmatrix}
+B\\
+0
+\end{bmatrix}}_{B_a}u
++
+\begin{bmatrix}
+0\\
+1
+\end{bmatrix}r.
+\end{equation}
+
+Controllability is evaluated for both the original and augmented
+systems using the controllability matrix
+
+\begin{equation}
+\mathcal{C} =
+\begin{bmatrix}
+B & AB & \cdots & A^{n-1}B
+\end{bmatrix}.
+\end{equation}
+
+A system is completely controllable if
+
+\begin{equation}
+\operatorname{rank}(\mathcal{C})=n.
+\end{equation}
+
+\begin{table}[!htbp]
+\centering
+\caption{Controllability analysis and numerical conditioning
+of the subsystems.}
+\label{tab:h_controllability}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Parameter} &
+\textbf{Altitude subsystem} &
+\textbf{Horizontal subsystem}\\
+\midrule
+
+Original controllability rank &
+$3/3$ & $5/5$ \\
+
+Augmented controllability rank &
+$4/4$ & $6/6$ \\
+
+Original condition number &
+$1.1216\times10^5$ &
+$1.1172\times10^6$ \\
+
+Augmented condition number &
+$1.3468\times10^6$ &
+$1.3204\times10^7$ \\
+
+Scaled augmented rank &
+$4/4$ & $6/6$ \\
+
+Scaled condition number &
+$3.3871\times10^3$ &
+$2.7314\times10^6$ \\
+
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Both subsystems remain completely controllable after integral
+augmentation, as shown in Table~\ref{tab:h_controllability}.
+However, the relatively large condition numbers indicate numerical
+conditioning problems associated with the different magnitudes
+and units of the state variables.
+
+To improve numerical conditioning, the augmented states are
+scaled using
+
+\begin{align}
+S_y &= \operatorname{diag}(1,1,\omega_0,1),\\
+S_x &= \operatorname{diag}(1,1,1,1,\omega_0,1).
+\end{align}
+
+The scaled system matrices are obtained as
+
+\begin{equation}
+\bar{A}_a=S^{-1}A_aS,
+\qquad
+\bar{B}_a=S^{-1}B_a.
+\end{equation}
+
+The scaling operation reduces the condition numbers while
+preserving the controllability ranks and the physical system
+dynamics. Although the horizontal subsystem remains relatively
+ill-conditioned, the numerical improvement facilitates reliable
+pole placement.
+
+\subsection{Pole Placement and Controller Design}
+
+Since both augmented subsystems are completely controllable,
+pole placement is employed to design the state-feedback
+controllers. The augmented control law is defined as
+
+\begin{equation}
+u=-K_a z_a=-Kz+K_I\eta,
+\end{equation}
+
+where
+
+\begin{equation}
+K_a=
+\begin{bmatrix}
+K & -K_I
+\end{bmatrix}.
+\end{equation}
+
+The resulting closed-loop system matrix is
+
+\begin{equation}
+A_{\mathrm{cl}}=A_a-B_aK_a.
+\end{equation}
+
+The desired closed-loop poles are selected as
+
+\begin{align}
+\mathcal{P}_y &= \{-2,-2.8,-4,-12\},\\
+\mathcal{P}_x &= \{-1.2,-1.8,-2.5,-4,-6,-12\}.
+\end{align}
+
+Distinct negative real poles are selected to obtain stable
+and nonoscillatory modal dynamics. The horizontal subsystem
+is designed with slower dominant poles than the altitude
+subsystem to avoid excessive attitude excursions and
+aggressive lateral motion. The fastest pole is selected
+near the natural motor pole, which is approximately
+
+\begin{equation}
+-\frac{1}{\tau_m}\approx-11.82\,\mathrm{s}^{-1}.
+\end{equation}
+
+The augmented feedback gains are calculated using MATLAB's
+\texttt{place} function applied to the scaled state-space models:
+
+\begin{equation}
+\bar{K}_a=
+\operatorname{place}
+(\bar{A}_a,\bar{B}_a,\mathcal{P}).
+\end{equation}
+
+The resulting gains are then transformed back into the
+original state coordinates:
+
+\begin{equation}
+K_a=\bar{K}_aS^{-1}.
+\end{equation}
+
+For the altitude and horizontal subsystems, the calculated
+gain vectors are
+
+\begin{equation}
+K_{a,y}=
+\begin{bmatrix}
+22.6728 & 9.2392 & 0.0098 & -19.0451
+\end{bmatrix},
+\end{equation}
+
+\begin{equation}
+K_{a,x}=
+\begin{bmatrix}
+-1.8327 & -1.5928 & 6.5552 & 1.3872 &
+0.0171 & 0.8007
+\end{bmatrix}.
+\end{equation}
+
+Accordingly, the integral gains are obtained as
+
+\begin{equation}
+K_{I,y}=19.04513351,\qquad
+K_{I,x}=-0.80067480.
+\end{equation}
+
+The negative horizontal integral gain is consistent with
+the negative coupling between the attitude angle and
+horizontal acceleration established in the linearized
+plant model.
+
+\begin{table}[!htbp]
+\centering
+\caption{Desired and achieved closed-loop poles.}
+\label{tab:h_pole_placement}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Subsystem} &
+\textbf{Desired poles} &
+\textbf{Achieved poles} &
+\textbf{Maximum pole error}\\
+\midrule
+
+Altitude &
+$-2,-2.8,-4,-12$ &
+$-2,-2.8,-4,-12$ &
+$4.31\times10^{-14}$ \\
+
+Horizontal &
+$-1.2,-1.8,-2.5,-4,-6,-12$ &
+$-1.2,-1.8,-2.5,-4,-6,-12$ &
+$9.85\times10^{-13}$ \\
+
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The achieved closed-loop poles agree with the desired
+locations to numerical precision, as presented in
+Table~\ref{tab:h_pole_placement}. All poles lie in the
+open left-half plane, confirming asymptotic stability
+of the nominal augmented linear systems. Furthermore,
+integral augmentation ensures zero steady-state tracking
+error for constant references, provided that the closed-loop
+system reaches a stable equilibrium without sustained
+actuator limiting.
+
+
+\subsection{Nonlinear Implementation and Anti-Windup}
+
+The designed state-feedback controllers are implemented on the
+eight-state nonlinear plant using the measured state variables.
+The collective and differential voltage commands are calculated as
+
+\begin{align}
+u_\Sigma^{\mathrm{cmd}} &= -K_y^{\mathrm{sf}}z_y+I_y,\\
+u_\Delta^{\mathrm{cmd}} &= -K_x^{\mathrm{sf}}z_x+I_x,
+\end{align}
+
+where $I_y=K_{I,y}\eta_y$ and $I_x=K_{I,x}\eta_x$ represent
+the integral contributions in volts. The gain vectors
+$K_y^{\mathrm{sf}}$ and $K_x^{\mathrm{sf}}$ contain the
+nonintegral elements of the corresponding augmented feedback gains.
+
+The incremental control commands are converted into individual
+rotor voltages using the voltage mixer:
+
+\begin{equation}
+\begin{bmatrix}
+v_{1,\mathrm{cmd}}\\
+v_{2,\mathrm{cmd}}
+\end{bmatrix}
+=
+v_0
+\begin{bmatrix}
+1\\
+1
+\end{bmatrix}
++
+\frac{1}{2}
+\begin{bmatrix}
+1 & -1\\
+1 & 1
+\end{bmatrix}
+\begin{bmatrix}
+u_\Sigma^{\mathrm{cmd}}\\
+u_\Delta^{\mathrm{cmd}}
+\end{bmatrix}.
+\end{equation}
+
+The rotor voltage saturation and rate limits introduced in
+Part E are retained:
+
+\begin{equation}
+0\leq v_i\leq12\,\mathrm{V},
+\qquad
+|\dot{v}_i|\leq30\,\mathrm{V/s}.
+\end{equation}
+
+Since actuator saturation and rate limiting may cause excessive
+accumulation in the integral states, back-calculation anti-windup
+is implemented for both subsystems.
+
+The realized collective and differential voltage inputs are
+calculated as
+
+\begin{align}
+u_\Sigma^{\mathrm{act}} &= v_1+v_2-2v_0,\\
+u_\Delta^{\mathrm{act}} &= v_2-v_1.
+\end{align}
+
+The modified integral dynamics become
+
+\begin{align}
+\dot{I}_y &=
+K_{I,y}(y_{\mathrm{ref}}-y)
++k_{aw,y}
+\left(
+u_\Sigma^{\mathrm{act}}-u_\Sigma^{\mathrm{cmd}}
+\right),\\
+\dot{I}_x &=
+K_{I,x}(x_{\mathrm{ref}}-x)
++k_{aw,x}
+\left(
+u_\Delta^{\mathrm{act}}-u_\Delta^{\mathrm{cmd}}
+\right).
+\end{align}
+
+Both anti-windup gains are selected as
+
+\begin{equation}
+k_{aw,y}=k_{aw,x}=3\,\mathrm{s}^{-1},
+\end{equation}
+
+corresponding to a back-calculation correction time scale
+of approximately $0.33$~s. The use of realized control
+inputs allows the anti-windup mechanism to account for both
+voltage saturation and slew-rate limiting.
+
+The nonlinear plant is simulated using the fourth-order
+Runge--Kutta method with a fixed integration step of $1$~ms.
+The controller and integral states are updated at the same
+sampling interval.
+
+\subsubsection{Anti-Windup Stress Test}
+
+An additional $25$~s stress test is performed to evaluate
+the effectiveness of the anti-windup mechanism. The maximum
+rotor voltage is reduced to
+
+\begin{equation}
+V_{\max}=1.05v_0=8.6258\,\mathrm{V}.
+\end{equation}
+
+The position references are increased from $(0,1)$~m to
+$(0.5,2.5)$~m at $t=1$~s and returned to their initial
+values at $t=12$~s.
+
+\begin{table}[!htbp]
+\centering
+\caption{State-feedback performance with and without anti-windup.}
+\label{tab:h_antiwindup}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Performance metric} &
+\textbf{With AW} &
+\textbf{Without AW}\\
+\midrule
+Rotor 1 limited time (s) & 1.0040 & 1.3880\\
+Rotor 2 limited time (s) & 0.9830 & 1.3550\\
+Maximum $|I_y|$ (V) & 34.0092 & 36.1662\\
+Maximum $|I_x|$ (V) & 0.9163 & 0.9871\\
+Maximum attitude (deg) & 1.6567 & 4.3715\\
+Minimum altitude (m) & 1.0000 & 1.0000\\
+Control effort ($\mathrm{V^2s}$) & 1.6967 & 2.5189\\
+Return recovery time (s) & 3.7770 & 3.7770\\
+Ground contact & No & No\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.95\linewidth]{H_antiwindup_stress.png}
+\caption{State-feedback responses, integral contributions and
+actuator voltages with and without back-calculation anti-windup.}
+\label{fig:h_antiwindup}
+\end{figure}
+
+The results presented in Table~\ref{tab:h_antiwindup}
+and Fig.~\ref{fig:h_antiwindup} demonstrate that back-calculation
+reduces excessive integral accumulation, actuator limiting
+duration, reference overshoot and attitude excursions.
+
+When both rotors approach the upper voltage limit, the
+available differential voltage is reduced, temporarily
+restricting horizontal control authority.
+
+The anti-windup mechanism reduces the control effort by
+approximately $32.6\%$. Both configurations eventually
+recover to the commanded position, with identical return
+recovery times within the selected $\pm0.05$~m tolerance
+band in both coordinates.
+
+\subsection{Linear and Nonlinear Performance Comparisons}
+
+\subsubsection{Linear Altitude Step Response}
+
+The linear altitude response of the state-feedback controller
+is compared with the classical PID controller developed in
+Part C. The altitude reference is increased from $1$~m to
+$1.5$~m at $t=1$~s. The experiment is conducted over $15$~s
+using a simulation time grid of $2$~ms.
+
+\begin{table}[!htbp]
+\centering
+\caption{Linear altitude step-response comparison.}
+\label{tab:h_altitude_step}
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Performance metric} &
+\textbf{Classical PID} &
+\textbf{State feedback}\\
+\midrule
+Overshoot (\%) & 2.23 & 0.00\\
+Settling time (s) & 1.928 & 2.956\\
+Steady-state error (m) & $\approx0$ & $\approx0$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.95\linewidth]{H4a_altitude_step.png}
+\caption{Linear altitude tracking and collective voltage
+comparison between classical PID and state-feedback controllers.}
+\label{fig:h_altitude_step}
+\end{figure}
+
+Both controllers achieve approximately zero steady-state
+tracking error. As shown in Table~\ref{tab:h_altitude_step}
+and Fig.~\ref{fig:h_altitude_step}, the state-feedback
+controller provides a monotonic response with zero overshoot,
+whereas the classical PID controller settles faster with
+a small overshoot.
+
+Although the state-feedback controller has a longer settling
+time, its response remains within the specified design targets.
+It also requires a lower peak incremental collective voltage
+during the altitude transition.
+
+Repeating the state-feedback simulation with a finer $1$~ms
+time grid produces the same reported overshoot and settling
+time, confirming numerical consistency.
+
+\subsubsection{Linear Horizontal Step Response}
+
+The horizontal state-feedback controller is compared with
+the classical cascade controller designed in Part D.
+The horizontal reference is increased from zero to the
+assigned Team~4 reference distance
+
+\begin{equation}
+a=0.968\,\mathrm{m}
+\end{equation}
+
+at $t=1$~s, while the altitude reference remains fixed
+at $1$~m. The linear simulation is performed over $20$~s
+using a $2$~ms time grid.
+
+\begin{table}[!htbp]
+\centering
+\caption{Linear horizontal step-response comparison.}
+\label{tab:h_horizontal_step}
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Performance metric} &
+\textbf{Classical cascade} &
+\textbf{State feedback}\\
+\midrule
+Overshoot (\%) & 2.02 & 0.00\\
+Settling time (s) & 4.842 & 5.222\\
+Steady-state error (m) & $\approx0$ & $\approx0$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.95\linewidth]{H4b_horizontal_step.png}
+\caption{Linear horizontal tracking, attitude response
+and differential voltage comparison.}
+\label{fig:h_horizontal_step}
+\end{figure}
+
+The state-feedback controller eliminates horizontal position
+overshoot while maintaining a settling time comparable to
+that of the classical cascade controller, as shown in
+Table~\ref{tab:h_horizontal_step}.
+
+The initial negative attitude generates the horizontal
+acceleration required to move toward the reference.
+As the vehicle approaches its desired position, the
+attitude and differential voltage converge back to zero.
+
+Both controllers satisfy the horizontal tracking objectives,
+although the state-feedback controller exhibits a slightly
+larger transient differential voltage and attitude excursion
+in this test, as illustrated in
+Fig.~\ref{fig:h_horizontal_step}.
+
+\subsubsection{Nonlinear Altitude and Disturbance Rejection}
+
+To evaluate disturbance rejection under nonlinear operating
+conditions, a $25$~s altitude tracking experiment is performed.
+The altitude reference is increased from $1$~m to $1.5$~m
+at $t=1$~s, and a constant downward disturbance force is
+applied at $t=8$~s:
+
+\begin{equation}
+d_y=-0.10mg.
+\end{equation}
+
+The horizontal controller is disabled, and the attitude
+reference is maintained at zero using the same attitude
+controller in both simulations. Both altitude controllers
+are evaluated under identical conditions, including the
+voltage and rate limits.
+
+\begin{table}[!htbp]
+\centering
+\caption{Nonlinear altitude disturbance-rejection comparison.}
+\label{tab:h_force_test}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Performance metric} &
+\textbf{Classical PID} &
+\textbf{State feedback}\\
+\midrule
+Maximum disturbance deviation (m) & 0.095171 & 0.053229\\
+Recovery time (s) & 2.272 & 1.765\\
+Steady-state error (m) & $\approx0$ & $\approx0$\\
+Control effort ($\mathrm{V^2s}$) & 6.069581 & 5.655935\\
+Peak voltage (V) & 9.2010 & 8.7572\\
+Ground contact & No & No\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.95\linewidth]{H4c_altitude_force.png}
+\caption{Nonlinear altitude tracking and disturbance rejection:
+altitude response, requested and applied state-feedback
+voltages, and integral contributions.}
+\label{fig:h_force_test}
+\end{figure}
+
+The recovery time is measured from disturbance onset until
+the altitude error remains within $\pm0.02$~m, while the
+steady-state error is evaluated over the final five seconds
+of the simulation.
+
+As shown in Table~\ref{tab:h_force_test}, the state-feedback
+controller reduces the maximum disturbance-induced altitude
+deviation by approximately $44.1\%$ and the recovery time
+by $22.3\%$. Moreover, it requires a lower control effort
+and peak motor voltage.
+
+Both controllers eliminate the steady-state altitude error
+due to their integral action. Following the application of
+the constant downward force, the integral contribution
+increases until sufficient additional thrust is generated
+to maintain the commanded altitude, as illustrated in
+Fig.~\ref{fig:h_force_test}.
+
+\subsection{Full Mission Performance}
+
+The complete $50$~s mission defined in Part E is repeated
+using the integral state-feedback controller. The same
+nonlinear plant, commanded waypoints, initial conditions,
+disturbances and actuator constraints are retained to
+ensure a fair comparison.
+
+The horizontal disturbance is applied as
+
+\begin{equation}
+d_x(t)=
+\begin{cases}
+0.15mg, & 10\leq t<11,\\
+0, & \text{otherwise},
+\end{cases}
+\end{equation}
+
+while the vertical disturbance is defined as
+
+\begin{equation}
+d_y(t)=
+\begin{cases}
+0, & t<25,\\
+-0.10mg, & t\geq25.
+\end{cases}
+\end{equation}
+
+The mission performance is evaluated using the same
+metrics introduced in Part E.
+
+\begin{table}[!htbp]
+\centering
+\caption{Full mission performance comparison between
+classical and state-feedback controllers.}
+\label{tab:h_mission_comparison}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Performance metric} &
+\textbf{Classical} &
+\textbf{State feedback}\\
+\midrule
+Horizontal RMS error (m) & 0.50536 & 0.43979\\
+
+Vertical RMS error (m) & 0.10518 & 0.13252\\
+
+Final horizontal error (m) &
+$-5.31\times10^{-7}$ &
+$-3.41\times10^{-9}$\\
+
+Final vertical error (m) &
+$\approx0$ & $\approx0$\\
+
+Maximum attitude (deg) & 8.7256 & 13.5776\\
+
+Minimum altitude (m) & 0.9890 & 1.0000\\
+
+Peak voltage (V) & 9.8791 & 8.8449\\
+
+Rotor 1 limited fraction (\%) & 0.216 & 0\\
+
+Rotor 2 limited fraction (\%) & 0.214 & 0\\
+
+Control effort ($\mathrm{V^2s}$) & 10.2233 & 8.6116\\
+
+Maximum horizontal pulse deviation (m) & 1.2980 & 0.4515\\
+
+Horizontal pulse recovery time (s) & 4.443 & 5.069\\
+
+Ground contact & No & No\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.95\linewidth]{H5_mission.png}
+\caption{Full mission comparison: horizontal and vertical
+position tracking, vehicle attitude and state-feedback
+rotor voltages.}
+\label{fig:h_mission}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.95\linewidth]{H5_control_comparison.png}
+\caption{Applied rotor voltages and cumulative control
+effort for the classical and state-feedback controllers.}
+\label{fig:h_control_comparison}
+\end{figure}
+
+Compared with the classical controller, state feedback
+reduces the horizontal RMS error by approximately $13.0\%$,
+the maximum horizontal disturbance deviation by $65.2\%$,
+and the total control effort by $15.8\%$, as presented in
+Table~\ref{tab:h_mission_comparison}.
+
+The lower control effort is accompanied by a reduced
+peak rotor voltage and the elimination of actuator limiting
+during the full mission, as shown in
+Fig.~\ref{fig:h_control_comparison}.
+
+However, the state-feedback controller exhibits a larger
+vertical RMS error, a higher maximum attitude and a longer
+horizontal disturbance recovery time. The horizontal
+recovery time is measured from pulse onset at $t=10$~s,
+using a $\pm0.05$~m position-error band.
+
+Therefore, the state-feedback controller does not
+outperform the classical design in every performance
+metric. Nevertheless, it provides a favorable overall
+trade-off between horizontal disturbance rejection,
+actuator utilization and reference tracking.
+
+\subsubsection{Mission Constraint Verification}
+
+\begin{table}[!htbp]
+\centering
+\caption{Verification of the state-feedback mission constraints.}
+\label{tab:h_mission_constraints}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Constraint} &
+\textbf{Requirement} &
+\textbf{Obtained} &
+\textbf{Status}\\
+\midrule
+
+Maximum attitude &
+$\leq25^\circ$ &
+$13.578^\circ$ & Pass\\
+
+Final horizontal error &
+$<0.05$~m &
+$\approx0$~m & Pass\\
+
+Final vertical error &
+$<0.05$~m &
+$\approx0$~m & Pass\\
+
+Peak applied voltage &
+$\leq12$~V &
+$8.845$~V & Pass\\
+
+Maximum voltage rate &
+$\leq30$~V/s &
+$8.371$~V/s & Pass\\
+
+Ground contact &
+None & None & Pass\\
+
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+All mission constraints summarized in
+Table~\ref{tab:h_mission_constraints} are satisfied without
+requiring additional reference filtering or an
+attitude-reference limiter.
+
+\subsubsection{Numerical Verification}
+
+To assess the numerical sensitivity of the nonlinear
+simulation, the mission is repeated using a smaller
+integration step of $0.5$~ms.
+
+\begin{table}[!htbp]
+\centering
+\caption{Numerical verification of the state-feedback mission.}
+\label{tab:h_numerical_verification}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Performance metric} &
+\textbf{$\Delta t=1$ ms} &
+\textbf{$\Delta t=0.5$ ms}\\
+\midrule
+
+Horizontal RMS error (m) &
+0.439792 & 0.439767\\
+
+Vertical RMS error (m) &
+0.132519 & 0.132505\\
+
+Maximum attitude (deg) &
+13.5776 & 13.5785\\
+
+Peak voltage (V) &
+8.844852 & 8.844249\\
+
+Control effort ($\mathrm{V^2s}$) &
+8.611569 & 8.610952\\
+
+Maximum horizontal pulse deviation (m) &
+0.451479 & 0.451450\\
+
+Horizontal pulse recovery time (s) &
+5.0690 & 5.0685\\
+
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The differences between the results presented in
+Table~\ref{tab:h_numerical_verification} are negligible,
+confirming that the nominal $1$~ms integration step
+provides sufficient numerical accuracy for the considered
+mission.
+
+Overall, the integral state-feedback controller satisfies
+the specified tracking and actuator constraints, achieves
+zero steady-state tracking error, and improves the rejection
+of external disturbances while reducing the required
+control effort. These results motivate its selection for
+the two-vehicle load-sharing mission investigated in Part I.
+
+\FloatBarrier
+
+\section{Two-Vehicle Load Sharing}
+\label{sec:partI}
+
+In this part, the planar dual-rotor vehicle model is
+extended to investigate a cooperative load-sharing
+mission involving two identical vehicles carrying a
+common payload.
+
+The integral state-feedback controller developed in
+Part H is selected for this mission due to its improved
+disturbance rejection, reduced actuator demand and
+ability to eliminate steady-state tracking errors.
+
+The nominal controller gains and hover-voltage bias
+are retained throughout the mission without gain
+scheduling or payload-dependent feedforward compensation.
+
+\subsection{Two-Vehicle Load-Sharing Model and Mission}
+
+The two vehicles are represented by independent nonlinear
+plant models with identical nominal physical parameters.
+The payload is assumed to be distributed equally between
+the vehicles.
+
+The nominal mass of each vehicle is
+
+\begin{equation}
+m=0.81024\,\mathrm{kg}.
+\end{equation}
+
+The total payload mass is selected as
+
+\begin{equation}
+m_L=0.25m=0.20256\,\mathrm{kg}.
+\end{equation}
+
+Consequently, each vehicle supports half of the total
+payload mass:
+
+\begin{equation}
+\frac{m_L}{2}=0.10128\,\mathrm{kg}.
+\end{equation}
+
+After payload pickup, the effective mass of each vehicle
+becomes
+
+\begin{equation}
+m_{\mathrm{loaded}}
+=m+\frac{m_L}{2}
+=0.91152\,\mathrm{kg}.
+\end{equation}
+
+This corresponds to a $12.5\%$ increase in the mass
+supported by each vehicle.
+
+\subsubsection{Time-Varying Payload Model}
+
+To avoid an instantaneous mass discontinuity, the payload
+is gradually introduced between $t=4$~s and $t=5$~s.
+
+A normalized loading function is defined as
+
+\begin{equation}
+\alpha(t)=
+\begin{cases}
+0, & t<4,\\
+(t-4)/1, & 4\leq t<5,\\
+1, & t\geq5.
+\end{cases}
+\end{equation}
+
+The effective vehicle mass is therefore expressed as
+
+\begin{equation}
+m_{\mathrm{eff}}(t)
+=m+\frac{m_L}{2}\alpha(t).
+\end{equation}
+
+For vehicle $i$, where $i\in\{1,2\}$, the translational
+equations of motion become
+
+\begin{equation}
+\ddot{x}_i=
+\frac{
+-k_f(\omega_{1,i}^{2}+\omega_{2,i}^{2})
+\sin\phi_i+d_{x,i}
+}{
+m_{\mathrm{eff}}(t)
+},
+\end{equation}
+
+\begin{equation}
+\ddot{y}_i=
+\frac{
+k_f(\omega_{1,i}^{2}+\omega_{2,i}^{2})
+\cos\phi_i+d_{y,i}
+}{
+m_{\mathrm{eff}}(t)
+}-g.
+\end{equation}
+
+The rotational dynamics, moment of inertia, rotor arm
+length and motor parameters are retained at their nominal
+values. Thus, the payload is represented as an additional
+translational mass without introducing explicit mechanical
+coupling between the vehicles.
+
+\subsubsection{Loaded Hover Conditions}
+
+Under nominal hover conditions, the total rotor thrust
+balances the vehicle weight:
+
+\begin{equation}
+2k_f\omega_0^2=mg.
+\end{equation}
+
+After payload pickup, the required hover rotor speed
+satisfies
+
+\begin{equation}
+2k_f\omega_{0,L}^2
+=\left(m+\frac{m_L}{2}\right)g.
+\end{equation}
+
+Using the steady-state motor relation $\omega=k_vv$,
+the loaded hover voltage is obtained as
+
+\begin{equation}
+v_{0,L}
+=
+\sqrt{
+\frac{
+\left(m+\frac{m_L}{2}\right)g
+}{
+2k_fk_v^2
+}
+}.
+\end{equation}
+
+Equivalently, the relationship between the nominal and
+loaded hover voltages can be expressed as
+
+\begin{equation}
+v_{0,L}
+=
+v_0\sqrt{1+\frac{m_L}{2m}}.
+\end{equation}
+
+\begin{table}[!htbp]
+\centering
+\caption{Nominal and loaded vehicle parameters.}
+\label{tab:i_loaded_parameters}
+\small
+\begin{tabular}{lc}
+\toprule
+\textbf{Parameter} & \textbf{Value}\\
+\midrule
+Nominal vehicle mass (kg) & 0.810240\\
+Total payload mass (kg) & 0.202560\\
+Payload per vehicle (kg) & 0.101280\\
+Loaded vehicle mass (kg) & 0.911520\\
+Nominal hover voltage (V) & 8.215090\\
+Loaded hover voltage (V) & 8.713419\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:i_loaded_parameters}, the
+required hover voltage increases by approximately
+$6.07\%$ after payload pickup.
+
+However, the controller continues to use the nominal
+hover voltage of $8.215090$~V. The additional voltage
+required to support the payload must therefore be
+generated by the feedback controller, particularly
+its integral action.
+
+\subsubsection{Reference Generation and Formation Geometry}
+
+The desired horizontal separation between the vehicles
+is selected as
+
+\begin{equation}
+D=1.2\,\mathrm{m}.
+\end{equation}
+
+The formation center is defined as
+
+\begin{align}
+x_c&=\frac{x_1+x_2}{2},\\
+y_c&=\frac{y_1+y_2}{2}.
+\end{align}
+
+The individual vehicle references are generated from
+the commanded formation-center position:
+
+\begin{align}
+x_{1,\mathrm{ref}}&=x_{c,\mathrm{ref}}-\frac{D}{2},\\
+x_{2,\mathrm{ref}}&=x_{c,\mathrm{ref}}+\frac{D}{2},\\
+y_{1,\mathrm{ref}}&=y_{c,\mathrm{ref}},\\
+y_{2,\mathrm{ref}}&=y_{c,\mathrm{ref}}.
+\end{align}
+
+The initial positions of the vehicles are
+
+\begin{align}
+(x_1(0),y_1(0))&=(-0.6,1.5)\,\mathrm{m},\\
+(x_2(0),y_2(0))&=(0.6,1.5)\,\mathrm{m}.
+\end{align}
+
+Both vehicles are initialized at nominal hover with zero
+translational and angular velocities, zero attitude and
+zero integral contributions.
+
+The payload is represented geometrically below the
+formation center at a vertical offset of
+
+\begin{equation}
+h_c=0.60\,\mathrm{m}.
+\end{equation}
+
+Its position is calculated as
+
+\begin{equation}
+x_L=x_c,
+\qquad
+y_L=y_c-h_c.
+\end{equation}
+
+\subsubsection{Mission Scenario}
+
+The complete load-sharing mission is simulated over
+$50$~s. The horizontal and vertical formation-center
+references are generated using the Team~4 parameters
+
+\begin{equation}
+a=0.9680\,\mathrm{m},
+\qquad
+h=0.8384\,\mathrm{m}.
+\end{equation}
+
+The sequence of mission events is summarized in
+Table~\ref{tab:i_mission_sequence}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Two-vehicle load-sharing mission sequence.}
+\label{tab:i_mission_sequence}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{clcc}
+\toprule
+\textbf{Time (s)} &
+\textbf{Mission event} &
+$x_{c,\mathrm{ref}}$ (m) &
+$y_{c,\mathrm{ref}}$ (m)\\
+\midrule
+0--4 & Initial hover & 0 & 1.5000\\
+4--5 & Gradual payload pickup & 0 & 1.5000\\
+5--8 & Loaded hover & 0 & 1.5000\\
+8--20 & Vertical ascent & 0 & 2.3384\\
+20--25 & Horizontal translation & 0.9680 & 2.3384\\
+25--26 & Asymmetric disturbance & 0.9680 & 2.3384\\
+26--32 & Formation recovery & 0.9680 & 2.3384\\
+32--50 & Descent and final hover & 0.9680 & 1.5000\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+An asymmetric disturbance is applied to Vehicle~1
+between $t=25$~s and $t=26$~s:
+
+\begin{equation}
+d_{x,1}(t)=
+\begin{cases}
+0.03mg, & 25\leq t<26,\\
+0, & \text{otherwise},
+\end{cases}
+\end{equation}
+
+\begin{equation}
+d_{y,1}(t)=
+\begin{cases}
+-0.05mg, & 25\leq t<26,\\
+0, & \text{otherwise}.
+\end{cases}
+\end{equation}
+
+Vehicle~2 is not subjected to external disturbance
+forces. This asymmetric disturbance is used to
+investigate the ability of the decentralized controllers
+to recover the desired formation geometry.
+
+Both vehicles use the state-feedback controllers,
+voltage mixer, actuator constraints and anti-windup
+mechanism developed in Part H.
+
+No additional inter-vehicle coordination feedback
+or reference filtering is introduced.
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.95\linewidth]{I1_load_sharing_mission.png}
+\caption{Two-vehicle load-sharing mission: individual
+vehicle position responses and formation-center tracking.}
+\label{fig:i_mission}
+\end{figure}
+
+Figure~\ref{fig:i_mission} demonstrates that both vehicles
+successfully follow the prescribed mission references.
+
+The additional payload causes a temporary altitude
+deviation during pickup. The integral controllers
+compensate for the increased gravitational load and
+restore the commanded altitude.
+
+During the horizontal translation, both vehicles move
+toward their respective references while maintaining
+approximately the desired separation.
+
+The asymmetric disturbance produces a temporary formation
+deviation, after which the individual position controllers
+restore the desired vehicle positions.
+
+\FloatBarrier
+
+\subsection{Coordination, Safety Constraints and Mission Performance}
+
+Formation performance is evaluated using the vehicle
+separation, coordination angle, attitude responses,
+actuator voltages and tracking errors.
+
+\subsubsection{Formation Coordination Metrics}
+
+The horizontal separation between the vehicles is
+
+\begin{equation}
+D_{\mathrm{act}}=x_2-x_1.
+\end{equation}
+
+The separation error is defined as
+
+\begin{equation}
+e_D=D_{\mathrm{act}}-D.
+\end{equation}
+
+The coordination angle is calculated from the relative
+vehicle positions:
+
+\begin{equation}
+\theta_{\mathrm{coord}}
+=
+\operatorname{atan2}
+\left(y_2-y_1,x_2-x_1\right).
+\end{equation}
+
+The coordination angle represents the inclination of the
+line connecting the two vehicles. It is also used as
+the geometrical orientation of the payload in the
+mission visualization.
+
+The desired formation is maintained when
+
+\begin{equation}
+|\theta_{\mathrm{coord}}|\leq5^\circ,
+\qquad
+|e_D|\leq0.25\,\mathrm{m}.
+\end{equation}
+
+To avoid insufficient separation between the vehicles,
+a minimum clearance is imposed:
+
+\begin{equation}
+D_{\min}=2l+0.20.
+\end{equation}
+
+For the Team~4 rotor arm length of $l=0.1968$~m,
+the required minimum separation is
+
+\begin{equation}
+D_{\min}=0.5936\,\mathrm{m}.
+\end{equation}
+
+The individual attitude constraint is retained as
+
+\begin{equation}
+|\phi_i|\leq25^\circ,
+\qquad i\in\{1,2\}.
+\end{equation}
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.95\linewidth]{I2_coordination.png}
+\caption{Formation coordination and safety constraints:
+vehicle separation, separation error, coordination angle
+and individual vehicle attitudes.}
+\label{fig:i_coordination}
+\end{figure}
+
+As illustrated in Fig.~\ref{fig:i_coordination}, the
+asymmetric disturbance causes a temporary reduction
+in vehicle separation and a nonzero coordination angle.
+
+The maximum absolute separation error is approximately
+$0.0780$~m, while the maximum coordination angle is
+$1.3015^\circ$. Both values remain considerably below
+their corresponding limits.
+
+The vehicles recover the nominal formation geometry
+after the disturbance without requiring additional
+coordination feedback.
+
+\subsubsection{Tracking Performance}
+
+The formation-center tracking errors are defined as
+
+\begin{align}
+e_{x_c}&=x_{c,\mathrm{ref}}-x_c,\\
+e_{y_c}&=y_{c,\mathrm{ref}}-y_c.
+\end{align}
+
+Their RMS values are calculated over the complete mission:
+
+\begin{equation}
+e_{x_c,\mathrm{RMS}}
+=
+\sqrt{\frac{1}{T}
+\int_0^T e_{x_c}^{2}(t)\,dt},
+\end{equation}
+
+\begin{equation}
+e_{y_c,\mathrm{RMS}}
+=
+\sqrt{\frac{1}{T}
+\int_0^T e_{y_c}^{2}(t)\,dt}.
+\end{equation}
+
+The individual vehicle tracking errors are evaluated
+using the same approach.
+
+\begin{table}[!htbp]
+\centering
+\caption{Position tracking performance during the
+two-vehicle mission.}
+\label{tab:i_tracking_metrics}
+\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Tracked position} &
+\textbf{Horizontal RMS (m)} &
+\textbf{Vertical RMS (m)}\\
+\midrule
+Vehicle 1 & 0.17793 & 0.15348\\
+Vehicle 2 & 0.17760 & 0.15343\\
+Formation center & 0.17767 & 0.15344\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The tracking performance of both vehicles is similar,
+as shown in Table~\ref{tab:i_tracking_metrics}.
+The slightly larger errors of Vehicle~1 are associated
+with the asymmetric external disturbance.
+
+Both formation-center coordinates converge to their
+final commanded values with negligible steady-state
+tracking errors.
+
+\subsubsection{Actuator Performance and Control Effort}
+
+The voltage and voltage-rate constraints are maintained
+for all four rotors:
+
+\begin{equation}
+0\leq v_{j,i}\leq12\,\mathrm{V},
+\end{equation}
+
+\begin{equation}
+|\dot{v}_{j,i}|\leq30\,\mathrm{V/s},
+\end{equation}
+
+where $j\in\{1,2\}$ denotes the rotor number and
+$i\in\{1,2\}$ denotes the vehicle number.
+
+The cumulative control effort of vehicle $i$ is defined
+with respect to the nominal hover voltage:
+
+\begin{equation}
+E_{u,i}(t)=
+\int_0^t
+\left[
+(v_{1,i}-v_0)^2+
+(v_{2,i}-v_0)^2
+\right]d\tau.
+\end{equation}
+
+The total control effort of the two-vehicle system is
+
+\begin{equation}
+E_{u,\mathrm{total}}(t)
+=E_{u,1}(t)+E_{u,2}(t).
+\end{equation}
+
+This quantity measures the cumulative squared voltage
+deviation from nominal hover and does not represent
+the actual electrical energy consumption.
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.95\linewidth]{I2_actuator_performance.png}
+\caption{Requested and applied rotor voltages and
+cumulative control effort of the two vehicles.}
+\label{fig:i_actuators}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Actuator performance during the load-sharing
+mission.}
+\label{tab:i_actuator_metrics}
+\small
+\begin{tabular}{lc}
+\toprule
+\textbf{Performance metric} & \textbf{Value}\\
+\midrule
+Minimum applied voltage (V) & 8.0563\\
+Maximum applied voltage (V) & 9.3522\\
+Maximum voltage rate (V/s) & 7.9866\\
+Actuator limited fraction (all rotors) & $0\%$\\
+Vehicle 1 control effort ($\mathrm{V^2s}$) & 23.800\\
+Vehicle 2 control effort ($\mathrm{V^2s}$) & 23.306\\
+Total control effort ($\mathrm{V^2s}$) & 47.106\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:i_actuators} shows that the rotor voltages
+increase following payload pickup and converge toward
+the loaded hover voltage of approximately $8.7134$~V.
+
+The highest applied voltage occurs during a mission
+transient and remains below the maximum allowable value
+of $12$~V.
+
+The cumulative control effort increases approximately
+linearly during loaded hover because a sustained voltage
+increment relative to the nominal hover condition is
+required to support the additional mass.
+
+Vehicle~1 exhibits a slightly larger control effort
+due to the asymmetric disturbance.
+
+All four rotors operate without activation of the
+voltage or rate limits during the considered mission.
+
+\subsubsection{Mission Constraint Verification}
+
+The complete mission is evaluated with respect to the
+prescribed formation, tracking and actuator constraints.
+
+\begin{table}[!htbp]
+\centering
+\caption{Verification of the two-vehicle mission constraints.}
+\label{tab:i_mission_constraints}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Constraint} &
+\textbf{Requirement} &
+\textbf{Obtained} &
+\textbf{Status}\\
+\midrule
+Maximum coordination angle &
+$\leq5^\circ$ & $1.3015^\circ$ & Pass\\
+Maximum separation error &
+$\leq0.25$~m & $0.0780$~m & Pass\\
+Minimum vehicle separation &
+$\geq0.5936$~m & $1.1220$~m & Pass\\
+Maximum Vehicle 1 attitude &
+$\leq25^\circ$ & $2.6554^\circ$ & Pass\\
+Maximum Vehicle 2 attitude &
+$\leq25^\circ$ & $2.6554^\circ$ & Pass\\
+Final center horizontal error &
+$<0.05$~m & $\approx0$~m & Pass\\
+Final center vertical error &
+$<0.05$~m & $\approx0$~m & Pass\\
+Applied voltage range &
+$0$--$12$~V & $8.0563$--$9.3522$~V & Pass\\
+Maximum voltage rate &
+$\leq30$~V/s & $7.9866$~V/s & Pass\\
+Ground contact &
+None & None & Pass\\
+Mission completion &
+Required & Completed & Pass\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The minimum altitude reached by either vehicle is
+$1.4417$~m, occurring during payload pickup.
+
+All mission constraints summarized in
+Table~\ref{tab:i_mission_constraints} are satisfied.
+The minimum separation remains well above the required
+clearance, and neither vehicle experiences ground contact.
+
+\subsubsection{Numerical Verification}
+
+The nominal nonlinear simulation is performed using
+the fourth-order Runge--Kutta method with an integration
+step of $1$~ms.
+
+To verify numerical consistency, the complete mission
+is repeated using a smaller integration step of
+$0.5$~ms.
+
+\begin{table}[!htbp]
+\centering
+\caption{Numerical verification of the two-vehicle
+mission results.}
+\label{tab:i_numerical_verification}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Performance metric} &
+\textbf{$\Delta t=1$ ms} &
+\textbf{$\Delta t=0.5$ ms}\\
+\midrule
+Center horizontal RMS error (m) & 0.17767 & 0.17766\\
+Center vertical RMS error (m) & 0.15344 & 0.15342\\
+Maximum coordination angle (deg) & 1.3015 & 1.3012\\
+Maximum separation error (m) & 0.077961 & 0.077961\\
+Minimum separation (m) & 1.1220 & 1.1220\\
+Maximum vehicle attitude (deg) & 2.6554 & 2.6554\\
+Minimum altitude (m) & 1.4417 & 1.4417\\
+Peak voltage (V) & 9.3522 & 9.3516\\
+Peak voltage rate (V/s) & 7.9866 & 7.9866\\
+Total control effort ($\mathrm{V^2s}$) & 47.106 & 47.104\\
+Mission constraints satisfied & Yes & Yes\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The results obtained using the two integration steps
+are practically identical. Both simulations satisfy
+all mission constraints, confirming that the nominal
+integration step provides adequate numerical accuracy
+for the considered simulation.
+
+\FloatBarrier
+
+\subsection{Payload Pickup with and without Integral Action}
+
+An additional experiment is conducted to investigate
+the importance of integral action when the effective
+vehicle mass increases.
+
+Both vehicles are initially hovering at an altitude
+of $1.5$~m with their nominal hover voltages.
+
+The payload is introduced gradually between $t=4$~s
+and $t=5$~s, while the commanded vehicle positions
+remain unchanged throughout the $20$~s experiment.
+
+Two controller configurations are compared:
+
+\begin{itemize}
+    \item State feedback with altitude integral action.
+    \item State feedback without altitude integral action.
+\end{itemize}
+
+In the second configuration, the altitude integral
+contribution and its associated anti-windup correction
+are disabled. The nonintegral state-feedback gains,
+horizontal controller, nominal hover-voltage bias
+and actuator constraints are retained.
+
+\subsubsection{Theoretical Steady-State Error}
+
+After payload pickup, the rotor speeds must increase
+to generate the additional thrust required to support
+the loaded vehicle.
+
+At steady state, the required collective voltage
+increment is
+
+\begin{equation}
+u_{\Sigma,\mathrm{ss}}
+=2(v_{0,L}-v_0).
+\end{equation}
+
+Similarly, the collective rotor-speed perturbation is
+
+\begin{equation}
+\omega_{\Sigma,\mathrm{ss}}
+=2(\omega_{0,L}-\omega_0).
+\end{equation}
+
+Without integral action, the altitude state-feedback
+control law is
+
+\begin{equation}
+u_\Sigma
+=
+-k_{y,1}\delta y
+-k_{y,2}\delta\dot{y}
+-k_{y,3}\omega_\Sigma,
+\end{equation}
+
+where $k_{y,1}$, $k_{y,2}$ and $k_{y,3}$ are the
+nonintegral altitude feedback gains obtained in Part H.
+
+At steady state, the vertical velocity is zero and
+the altitude reference remains at its initial value:
+
+\begin{equation}
+\delta\dot{y}_{\mathrm{ss}}=0,
+\qquad
+\delta y_{\mathrm{ss}}=-e_{y,\mathrm{ss}}.
+\end{equation}
+
+The steady-state control law therefore becomes
+
+\begin{equation}
+u_{\Sigma,\mathrm{ss}}
+=
+k_{y,1}e_{y,\mathrm{ss}}
+-k_{y,3}\omega_{\Sigma,\mathrm{ss}}.
+\end{equation}
+
+Substituting the required collective voltage and
+rotor-speed increments yields
+
+\begin{equation}
+\begin{aligned}
+2(v_{0,L}-v_0)
+={}&k_{y,1}e_{y,\mathrm{ss}}\\
+&-2k_{y,3}(\omega_{0,L}-\omega_0).
+\end{aligned}
+\end{equation}
+
+Consequently, the theoretical steady-state altitude
+error without integral action is obtained as
+
+\begin{equation}
+\boxed{
+e_{y,\mathrm{ss}}
+=
+\frac{
+2(v_{0,L}-v_0)
++2k_{y,3}(\omega_{0,L}-\omega_0)
+}{
+k_{y,1}
+}
+}.
+\end{equation}
+
+Using the full-precision state-feedback gains and the
+loaded hover conditions, the theoretical error is
+
+\begin{equation}
+e_{y,\mathrm{ss}}^{\mathrm{theory}}
+=0.077360\,\mathrm{m}.
+\end{equation}
+
+The corresponding theoretical steady-state altitude is
+
+\begin{equation}
+\begin{aligned}
+y_{\mathrm{ss}}
+&=y_{\mathrm{ref}}-e_{y,\mathrm{ss}}\\
+&=1.5-0.077360\\
+&=1.422640\,\mathrm{m}.
+\end{aligned}
+\end{equation}
+
+Therefore, a controller without integral action
+requires a nonzero steady-state altitude error to
+generate the additional collective voltage necessary
+to support the payload.
+
+With integral action, the required voltage increment
+can instead be generated through the accumulated
+integral contribution, allowing the steady-state
+altitude error to converge to zero.
+
+\subsubsection{Simulation Results}
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.95\linewidth]{I3_pickup_comparison.png}
+\caption{Payload pickup comparison with and without
+altitude integral action: altitude response, effective
+mass, integral contribution and rotor voltage.}
+\label{fig:i_pickup}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Payload pickup performance with and without
+altitude integral action.}
+\label{tab:i_pickup_metrics}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Performance metric} &
+\textbf{With integral} &
+\textbf{Without integral}\\
+\midrule
+Minimum altitude (m) & 1.4417 & 1.4221\\
+Maximum altitude drop (m) & 0.058269 & 0.077944\\
+Steady-state altitude error (m) & $\approx0$ & 0.077360\\
+Peak voltage (V) & 8.8107 & 8.7875\\
+Final rotor voltage (V) & 8.7134 & 8.7134\\
+Total control effort ($\mathrm{V^2s}$) & 15.431 & 15.430\\
+Recovery time (s) & 1.437 & Not recovered\\
+Ground contact & No & No\\
+Simulation completed & Yes & Yes\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+As shown in Fig.~\ref{fig:i_pickup}, the altitude of both
+vehicles initially decreases following payload pickup
+because the nominal hover thrust is no longer sufficient
+to balance their increased weight.
+
+With integral action, the altitude error causes the
+integral contribution to increase until the controller
+generates sufficient additional thrust. The vehicles
+subsequently recover their commanded altitude of $1.5$~m.
+
+Without integral action, the vehicles stabilize at a
+lower altitude because a persistent position error is
+required to generate the additional rotor voltage.
+
+The integral controller reduces the maximum altitude
+drop by approximately $25.2\%$ and completely eliminates
+the steady-state altitude offset.
+
+The recovery time is measured from the completion of
+payload pickup at $t=5$~s until the altitude error
+remains within $\pm0.02$~m of the reference.
+
+The controller with integral action recovers within
+$1.437$~s, whereas the controller without integral
+action never enters and remains within the selected
+error band after the altitude deviation.
+
+Both configurations converge to the same loaded hover
+voltage because their final equilibrium thrust
+requirements are identical. The total control efforts
+are also approximately equal, indicating that the
+integral controller eliminates the steady-state error
+without a significant increase in cumulative control
+effort for this experiment.
+
+\subsubsection{Verification of the Theoretical Offset}
+
+The experimentally obtained steady-state error is
+calculated over the final two seconds of the simulation.
+
+\begin{table}[!htbp]
+\centering
+\caption{Comparison of theoretical and simulated
+steady-state altitude offsets.}
+\label{tab:i_offset_verification}
+\small
+\begin{tabular}{lc}
+\toprule
+\textbf{Parameter} & \textbf{Value (m)}\\
+\midrule
+Theoretical offset without integral & 0.077360\\
+Simulated offset without integral & 0.077360\\
+Simulated offset with integral & $8.61\times10^{-12}$\\
+Absolute prediction error & $1.05\times10^{-14}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The theoretical prediction agrees with the simulated
+steady-state offset to numerical precision, as shown
+in Table~\ref{tab:i_offset_verification}.
+
+This agreement validates the equilibrium analysis
+for the adopted nonlinear vehicle model and confirms
+that integral action is essential for eliminating the
+constant altitude error caused by the additional payload
+when the controller retains its nominal hover bias.
+
+\FloatBarrier
+
+\subsection{Model Limitations and Discussion}
+
+The adopted load-sharing model provides a simplified
+representation of a cooperative transportation system
+in which two vehicles support equal portions of a
+common payload.
+
+The model captures several important effects:
+
+\begin{itemize}
+    \item Increased effective vehicle mass after
+    payload pickup.
+    \item Increased thrust and rotor-voltage requirements
+    under loaded hover conditions.
+    \item Transient altitude loss and subsequent recovery.
+    \item Formation tracking and geometrical coordination
+    under asymmetric disturbances.
+    \item The importance of integral action in eliminating
+    load-induced steady-state errors.
+\end{itemize}
+
+However, the two vehicles are simulated as independent
+nonlinear plants and the payload is represented only
+through their effective translational masses.
+
+Consequently, the model does not explicitly represent
+
+\begin{itemize}
+    \item Mechanical coupling and force transmission
+    between the vehicles.
+    \item Cable tension, elasticity and slack conditions.
+    \item Payload swinging and rotational dynamics.
+    \item Momentum exchange and impact effects during
+    payload attachment.
+    \item Unequal load distribution and changes in the
+    individual moments of inertia.
+\end{itemize}
+
+In particular, the calculated coordination angle
+describes the geometrical alignment of the vehicles
+rather than the dynamic swinging motion of a suspended
+payload.
+
+Therefore, satisfying the separation and coordination
+constraints in this simulation does not constitute a
+complete verification of a physically coupled
+cooperative transportation system.
+
+A more comprehensive model would require explicit
+payload dynamics, cable constraints and interaction
+forces between the vehicles and the carried load.
+Additional coordination feedback could then be introduced
+to regulate the payload orientation, cable tensions
+and load distribution.
+
+Nevertheless, the obtained results demonstrate that
+the nominal integral state-feedback controller can
+successfully complete the specified load-sharing
+mission under the adopted modeling assumptions.
+
+Both vehicles maintain the required formation geometry,
+satisfy all prescribed simulation constraints and recover
+from the asymmetric disturbance without actuator limiting
+or ground contact.
+
+Furthermore, the payload pickup comparison confirms
+the effectiveness of integral action in compensating
+for the increased gravitational load without requiring
+a payload-dependent hover-voltage adjustment.
+
+\FloatBarrier
