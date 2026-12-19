@@ -1,0 +1,85 @@
+\documentclass[11pt,a4paper]{article}
+
+% Overleaf compiler: LuaLaTeX
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage{fontspec}
+\usepackage[english,bidi=basic,provide=*]{babel}
+\babelprovide[import,onchar=ids fonts]{english}
+\babelfont{rm}{Noto Sans}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array,graphicx,adjustbox}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\definecolor{ituBlue}{RGB}{20,60,110}
+\definecolor{mutedGray}{RGB}{90,90,90}
+\hypersetup{colorlinks=true,linkcolor=ituBlue,urlcolor=ituBlue}
+\setlength{\textfloatsep}{12pt plus 3pt minus 3pt}
+\setlength{\floatsep}{10pt plus 3pt minus 2pt}
+\setlength{\intextsep}{10pt plus 3pt minus 2pt}
+\renewcommand{\topfraction}{.90}
+\renewcommand{\bottomfraction}{.80}
+\renewcommand{\textfraction}{.08}
+\renewcommand{\floatpagefraction}{.75}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{5}
+\setcounter{tocdepth}{2}
+\renewcommand{\thesection}{\Alph{section}}
+\graphicspath{{results/}{figures/}{./}}
+\raggedbottom
+\setlength{\emergencystretch}{2em}
+
+% Missing sections can be omitted while team members are writing.
+% #1 is the section counter just before the first included Part.
+\newcommand{\reportpart}[2]{%
+  \IfFileExists{#2}{\FloatBarrier\ifnum#1>0\clearpage\fi\setcounter{section}{#1}\input{#2}\FloatBarrier}{}%
+}
+
+% Search the usual figure locations; show an explicit placeholder if missing.
+\newcommand{\reportgraphic}[2][\linewidth]{%
+  \IfFileExists{results/#2}{\includegraphics[width=#1,height=.73\textheight,keepaspectratio]{results/#2}}{%
+    \IfFileExists{figures/#2}{\includegraphics[width=#1,height=.73\textheight,keepaspectratio]{figures/#2}}{%
+      \IfFileExists{#2}{\includegraphics[width=#1,height=.73\textheight,keepaspectratio]{#2}}{%
+        \fbox{\parbox[c][.42\linewidth][c]{\dimexpr#1-2\fboxsep-2\fboxrule\relax}{\centering\small Figure not uploaded\\[3pt]\texttt{\detokenize{#2}}}}%
+      }%
+    }%
+  }%
+}
+
+\title{\textbf{Control of a Planar Dual-Rotor Vehicle}\\[4pt]
+\large KON314E -- Term Project Report}
+\author{Team 4}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\reportpart{0}{PartA_B_LateX_Code.tex}
+\reportpart{2}{PartC_D_E_LaTeX_Code.tex}
+\reportpart{5}{PartF_G_LaTeX_Code.tex}
+\reportpart{7}{PartH_I_LaTeX_Code.tex}
+
+% Consolidated declarations (other team members should fill in their parts).
+\FloatBarrier
+\section*{Contributions and AI Tool Usage}
+\addcontentsline{toc}{section}{Contributions and AI Tool Usage}
+
+\subsection*{Parts A and B}
+\textbf{Author Contribution.} The author of this report was responsible for Parts~A and~B of the project, including the parameter verification for Team~4, the implementation of the eight-state nonlinear and linearized plant models (\texttt{NonlinearModel.m}, \texttt{LinearModel.m}), the open-loop equilibrium, step, and initial-angle validation scripts (\texttt{runPartA.m}), the Routh--Hurwitz and root-locus analysis for proportional control (\texttt{runPartB.m}), and the preparation of the corresponding report sections.
+
+\textbf{AI Tool Usage Declaration.} In accordance with the course policy, an AI assistant (Gemini) was used as a supporting tool during this portion of the project for:
+\begin{itemize}
+    \item Clarifying MATLAB syntax for \texttt{ode45} event detection (\texttt{groundEvent}) and figure formatting.
+    \item Cross-checking Routh--Hurwitz stability conditions and interpreting the physical cause of altitude loss in the nonlinear initial-angle test.
+\end{itemize}
+All equations, parameter values, MATLAB implementations, and analytical conclusions were independently verified by the author, who takes full responsibility for the accuracy and reproducibility of the submitted work.
+
+\subsection*{Parts F and G}
+ChatGPT was used to assist with controller derivations, MATLAB implementation and debugging, interpretation of simulation outputs, and preparation of the report sections.
+
+% Add team member names and contributions for Parts C--E, F--G, and H--I.
+% Add AI-use declarations for the remaining sections.
+\end{document}
