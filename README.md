@@ -8,18 +8,26 @@
 
 ## Run from a fresh MATLAB session
 
-Set MATLAB Current Folder to this project root, then:
+Set MATLAB Current Folder to the project root, then:
 
 ```matlab
-main                 % A–E, no animation, Simulink if available
-main('AB')           % open-loop and proportional experiments
-main('CDE')          % classical controller experiments
-main('D')            % horizontal cascade, recomputes C.4 as needed
-main('E',true)       % fresh classical mission and animation
-main('E',true,false) % MATLAB RK4 simulation and animation without Simulink
+main                  % Run all project parts A-I
+main('AB')            % Plant and proportional control experiments
+main('CDE')           % Classical controller experiments
+main('F')             % Lead-lag controller design
+main('G')             % Robustness and time-delay analysis
+main('H')             % State feedback with integral action
+main('I')             % Two-vehicle load-sharing mission
+main('E',true)        % Classical mission with animation
+main('I',true,false)  % Two-vehicle mission with animation
+main('ABCDEFGHI',false,false) % MATLAB-only batch execution
 ```
 
-The optional second argument enables animation; third argument enables/disables Simulink. Figures, mission data and metrics go to `results/`. Team number is 4. Estimated runtime: seconds to a few minutes depending on MATLAB and hardware; measure actual runtime during verification. Animating may take additional time.
+The optional second argument enables animation. The optional third
+argument enables or disables Simulink-based experiments.
+
+All generated figures, simulation data and performance metrics
+are stored in the `results/` directory.
 
 ## Structure
 
@@ -34,7 +42,17 @@ The optional second argument enables animation; third argument enables/disables 
 - `experiments/simulateClassical.m`: nonlinear RK4 classical simulator, shared by C–E.
 - `experiments/missionRef.m`, `missionMetrics.m`, `simOpts.m`: reusable scenario and metric helpers.
 - `experiments/makeSP.m`, `runSL.m`, `classicalLogs.m`: Simulink and animator interfaces.
+- `models/stateFeedbackModels.m`: Original and augmented state-space models for Part H.
+- `controllers/stateFeedbackGains.m`: Controllability analysis, state scaling and pole placement.
+- `experiments/simulateStateFeedback.m`: Nonlinear RK4 state-feedback simulator with integral action, anti-windup, actuator limits and time-varying mass support.
+- `experiments/runPartF.m`: Lead-lag controller design and validation.
+- `experiments/runPartG.m`: Parameter robustness and time-delay analysis.
+- `experiments/runPartH.m`: State-feedback controller experiments.
+- `experiments/simulateLoadSharing.m`: Two-vehicle nonlinear load-sharing simulation.
+- `experiments/loadSharingLogs.m`: Two-vehicle animation signal adapter.
+- `experiments/runPartI.m`: Load-sharing mission, coordination metrics, numerical verification and integral-action comparison.
 - `results/`: automatically populated output directory.
+
 
 ## Experiment settings
 
@@ -47,4 +65,38 @@ A: ode45 with RelTol 1e-8, AbsTol 1e-10, MaxStep 0.005 s; hover initial states u
 - Added A/B figure saving, Team 99 check, finer linear step sample grid, state logging and optional MATLAB animator adapter. Corrected settling-time handling for responses outside the band at the final sample.
 - Baseline numerical outputs still need to be compared with runs of the original scripts. MATLAB/Simulink was not available in the integration environment.
 - Verify C.2/C.3/D.3 targets and E constraints. Complete theoretical derivations, labels and report explanations, and check the Simulink output and animator on MATLAB.
-- Future sections: F (frequency-domain vertical loop), G (classical robustness and delay), H (state feedback), I (two-vehicle payload mission). They are not implemented in this checkpoint; controller selection and mission launch instructions will be extended with them.
+## Part I - Two-Vehicle Load Sharing
+
+Part I uses two independent nonlinear dual-rotor vehicles controlled
+by the nominal state-feedback controllers designed in Part H.
+
+The payload is represented by a time-dependent increase in the
+translational mass of each vehicle. The nominal controller gains,
+unloaded hover voltage and rotor-speed bias remain unchanged.
+
+The simulation includes:
+
+- Payload pickup between 4 and 5 seconds.
+- A 50-second cooperative load-sharing mission.
+- External disturbances acting on vehicle 1.
+- Coordination angle and separation error calculations.
+- Attitude, clearance, voltage and voltage-rate constraint checks.
+- Comparison of payload pickup with and without altitude integral action.
+- Numerical verification using 1 ms and 0.5 ms integration steps.
+- Optional two-vehicle animation.
+
+Run the mission using:
+
+```matlab
+main('I')
+```
+
+Run the mission with animation using:
+
+```matlab
+main('I',true,false)
+```
+
+The payload visualization is kinematic. Cable tension, payload
+swing dynamics and mechanical coupling between the vehicles are
+not included in the model.

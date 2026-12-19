@@ -1,5 +1,6 @@
 function S = simulateStateFeedback(P, H, G, o)
 % Nonlinear simulation with integral state feedback.
+% Supports arbitrary initial hover positions and time-varying mass.
 
 dt = o.dt;
 
@@ -7,11 +8,29 @@ N = round(o.T/dt) + 1;
 
 t = (0:N-1)'*dt;
 
+%% Optional simulation settings
+
+if ~isfield(o,'x0')
+    o.x0 = 0;
+end
+
+if ~isfield(o,'y0')
+    o.y0 = 1;
+end
+
+if ~isfield(o,'massFcn')
+    o.massFcn = @(t) P.m;
+end
+
+if ~isfield(o,'integralY')
+    o.integralY = true;
+end
+
 %% Initial conditions
 
-zp = [0;
+zp = [o.x0;
       0;
-      1;
+      o.y0;
       0;
       o.phi0;
       0;
@@ -29,13 +48,12 @@ xfp = o.phi0;
 alf = 1 - exp(-dt/G.tauD);
 
 %% Reference prefilter
-% Use the same processing as simulateClassical.
 
 r0 = o.ref(0);
 
-fx = [r0(1) r0(1)];
+fx = [r0(1)-o.x0, r0(1)-o.x0];
 
-fy = [r0(2)-1 r0(2)-1];
+fy = [r0(2)-o.y0, r0(2)-o.y0];
 
 if G.Tf > 0
     aP = 1 - exp(-dt/G.Tf);
@@ -57,6 +75,8 @@ IY = zeros(N,1);
 
 IX = zeros(N,1);
 
+MASS = zeros(N,1);
+
 S.ground = false;
 
 kEnd = N;
@@ -71,13 +91,17 @@ for k = 1:N
 
     if G.Tf > 0
 
-        fx(1) = fx(1) + aP*(rc(1)-fx(1));
+        fx(1) = fx(1) ...
+            + aP*(rc(1)-o.x0-fx(1));
 
-        fx(2) = fx(2) + aP*(fx(1)-fx(2));
+        fx(2) = fx(2) ...
+            + aP*(fx(1)-fx(2));
 
-        fy(1) = fy(1) + aP*(rc(2)-1-fy(1));
+        fy(1) = fy(1) ...
+            + aP*(rc(2)-o.y0-fy(1));
 
-        fy(2) = fy(2) + aP*(fy(1)-fy(2));
+        fy(2) = fy(2) ...
+            + aP*(fy(1)-fy(2));
 
         xr = fx(2);
 
@@ -85,9 +109,9 @@ for k = 1:N
 
     else
 
-        xr = rc(1);
+        xr = rc(1)-o.x0;
 
-        yr = rc(2)-1;
+        yr = rc(2)-o.y0;
 
     end
 
@@ -97,11 +121,11 @@ for k = 1:N
 
     omegaDiff = zp(8) - zp(7);
 
-    zy = [zp(3)-1;
+    zy = [zp(3)-o.y0;
           zp(4);
           omegaSum];
 
-    zx = [zp(1);
+    zx = [zp(1)-o.x0;
           zp(2);
           zp(5);
           zp(6);
@@ -111,7 +135,11 @@ for k = 1:N
 
     ey = yr - zy(1);
 
-    uS = -H.y.K*zy + Iy;
+    uS = -H.y.K*zy;
+
+    if o.integralY
+        uS = uS + Iy;
+    end
 
     %% Horizontal controller
 
@@ -123,8 +151,8 @@ for k = 1:N
 
     else
 
-        % Same zero-reference attitude controller as
-        % the classical isolated altitude experiment.
+        % Zero-reference attitude controller
+        % for isolated altitude experiments.
 
         uD = -G.att.KP*zp(5) ...
              -G.att.KD*(zp(5)-xfp)/G.tauD;
@@ -172,11 +200,14 @@ for k = 1:N
 
     REF(k,:) = rc(:).';
 
-    REFfiltered(k,:) = [xr yr+1];
+    REFfiltered(k,:) = ...
+        [xr+o.x0, yr+o.y0];
 
     IY(k) = Iy;
 
     IX(k) = Ix;
+
+    MASS(k) = o.massFcn(t(k));
 
     %% Ground contact and final sample
 
@@ -194,10 +225,20 @@ for k = 1:N
         break
     end
 
-    %% Anti-windup
+    %% Altitude integral action and anti-windup
 
-    Iy = Iy + dt*(H.y.KI*ey ...
-        + H.aw*H.kawY*(uSact-uS));
+    if o.integralY
+
+        Iy = Iy + dt*(H.y.KI*ey ...
+            + H.aw*H.kawY*(uSact-uS));
+
+    else
+
+        Iy = 0;
+
+    end
+
+    %% Horizontal integral action and anti-windup
 
     if o.xLoop
 
@@ -208,17 +249,30 @@ for k = 1:N
 
     xfp = xfp + alf*(zp(5)-xfp);
 
-    %% Nonlinear plant: RK4
+    %% External disturbance
 
     d = o.dist(t(k));
 
-    k1 = plantRHS(zp, v, P, d);
+    %% Actual plant parameters for RK4
 
-    k2 = plantRHS(zp+dt*k1/2, v, P, d);
+    P1 = P;
+    P1.m = MASS(k);
 
-    k3 = plantRHS(zp+dt*k2/2, v, P, d);
+    P2 = P;
+    P2.m = o.massFcn(t(k)+dt/2);
 
-    k4 = plantRHS(zp+dt*k3, v, P, d);
+    P4 = P;
+    P4.m = o.massFcn(t(k)+dt);
+
+    %% Nonlinear plant: RK4
+
+    k1 = plantRHS(zp, v, P1, d);
+
+    k2 = plantRHS(zp+dt*k1/2, v, P2, d);
+
+    k3 = plantRHS(zp+dt*k2/2, v, P2, d);
+
+    k4 = plantRHS(zp+dt*k3, v, P4, d);
 
     zp = zp + dt*(k1+2*k2+2*k3+k4)/6;
 
@@ -257,5 +311,7 @@ S.Iy = IY(j);
 S.Ix = IX(j);
 
 S.omega = Z(j,7:8);
+
+S.mass = MASS(j);
 
 end

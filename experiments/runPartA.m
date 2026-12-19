@@ -40,7 +40,7 @@ y_ddot_pred = P.Ky * (2 * dv_common);
 
 [t_nl, Z_nl, teA] = ode45(@(t, z) NonlinearModel(z, P.v0 + dv1(t), P.v0 + dv2(t), 0, 0, 0, P), tspanA, z0,opt_nl); % Output is the z(t) state matrix.
 
-[t_lin, d_Z_lin] = ode45(@(t, dz) LinearModel(dz, dv1(t), dv2(t), 0, 0, 0, P), tspanA, z0_delta,opt_lin); % Output is the z(t) state matrix.
+[t_lin, d_Z_lin] = ode45(@(t, dz) dualRotorLinearModel(dz, dv1(t), dv2(t), 0, 0, 0, P), tspanA, z0_delta,opt_lin); % Output is the z(t) state matrix.
 
 if ~isempty(teA)
     fprintf('Test A ground contact: t = %.4f s\n', teA(1));
@@ -56,7 +56,7 @@ for k = 1:length(t_nl)
 end
 
 for k = 1:length(t_lin)
-    Z_dot_lin(:,k) = LinearModel(d_Z_lin(k,:), dv1(t_lin(k)), dv2(t_lin(k)), 0, 0, 0, P);
+    Z_dot_lin(:,k) = dualRotorLinearModel(d_Z_lin(k,:), dv1(t_lin(k)), dv2(t_lin(k)), 0, 0, 0, P);
 end
 
 % Graphs
@@ -88,7 +88,7 @@ dv2_B = @(t) dv_diff;
 phi_ddot_pred = P.Kphi*2*dv_diff;
 
 [tB_nl,  ZB_nl,  teB] = ode45(@(t, z)  NonlinearModel(z, P.v0 + dv1_B(t), P.v0 + dv2_B(t), 0, 0, 0, P), tspanA, z0, opt_nl);
-[tB_lin, dZB_lin]     = ode45(@(t, dz) LinearModel(dz, dv1_B(t), dv2_B(t), 0, 0, 0, P), tspanA, z0_delta, opt_lin);
+[tB_lin, dZB_lin]     = ode45(@(t, dz) dualRotorLinearModel(dz, dv1_B(t), dv2_B(t), 0, 0, 0, P), tspanA, z0_delta, opt_lin);
 
 if ~isempty(teB)
     fprintf('Test B ground contact: t = %.4f s\n', teB(1));
@@ -104,7 +104,7 @@ for k = 1:length(tB_nl)
     ZdotB_nl(:, k)  = NonlinearModel(ZB_nl(k, :), P.v0 + dv1_B(tB_nl(k)), P.v0 + dv2_B(tB_nl(k)), 0, 0, 0, P);
 end
 for k = 1:length(tB_lin)
-    ZdotB_lin(:, k) = LinearModel(dZB_lin(k, :), dv1_B(tB_lin(k)), dv2_B(tB_lin(k)), 0, 0, 0, P);
+    ZdotB_lin(:, k) = dualRotorLinearModel(dZB_lin(k, :), dv1_B(tB_lin(k)), dv2_B(tB_lin(k)), 0, 0, 0, P);
 end
 
 % Graphs
@@ -152,7 +152,7 @@ for m = 1:length(phi_zero)
     z0_delta_new = [0,0,0,0,phi_zero(m),0,0,0];
 
     [t_nl_Phi, Z_nl_Phi, tePhi] = ode45(@(t, z) NonlinearModel(z, P.v0, P.v0, 0, 0, 0, P), tspanPhi, z0_new,opt_nl);
-    [t_lin_Phi, d_Z_lin_Phi] = ode45(@(t, dz) LinearModel(dz, 0, 0, 0, 0, 0, P), tspanPhi, z0_delta_new,opt_lin);
+    [t_lin_Phi, d_Z_lin_Phi] = ode45(@(t, dz) dualRotorLinearModel(dz, 0, 0, 0, 0, 0, P), tspanPhi, z0_delta_new,opt_lin);
 
     if ~isempty(tePhi)
     fprintf('Ground Contact: t = %.4f s\n', tePhi(1));

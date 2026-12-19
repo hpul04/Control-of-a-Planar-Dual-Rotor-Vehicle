@@ -1,12 +1,12 @@
 function main(parts, animate, useSimulink)
 % main('E',true) replays a freshly simulated classical mission.
 
-if nargin<1 || isempty(parts), parts='ABCDEFG'; end
+if nargin<1 || isempty(parts), parts='ABCDEFGHI'; end
 if nargin<2, animate=false; end
 if nargin<3, useSimulink=license('test','Simulink') && ~isempty(ver('simulink')); end
 
 parts = upper(char(parts));
-assert(all(ismember(parts,'ABCDEFGH')), 'Invalid project part.');
+assert(all(ismember(parts,'ABCDEFGHI')), 'Invalid project part.');
 root = fileparts(mfilename('fullpath'));
 addpath(root,fullfile(root,'models'),fullfile(root,'controllers'),fullfile(root,'experiments'));
 cfg = struct('root',root,'teamNumber',4,'animate',animate,'saveFigs',true,'dt',1e-3,'useSimulink',useSimulink,'outDir',fullfile(root,'results'));
@@ -29,5 +29,6 @@ if contains(parts,'E'), runPartE(P,G,cfg); end
 if contains(parts,'F'), runPartF(P,cfg); end
 if contains(parts,'G'), runPartG(P, G, cfg); end
 if contains(parts,'H'), runPartH(P,G,cfg); end
+if contains(parts,'I'), runPartI(P,G,cfg); end
 fprintf('Finished Parts %s. Results: %s\n',parts,cfg.outDir);
 end
