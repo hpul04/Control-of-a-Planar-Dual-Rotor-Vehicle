@@ -1,35 +1,4 @@
 % ---------------------------------------------------------------------
-\section*{Team Parameters and Simulation Settings}
-\addcontentsline{toc}{section}{Team Parameters and Simulation Settings}
-\label{sec:params}
-
-The assigned and derived Team~4 parameters are listed in Table~\ref{tab:params}. With $\xi_j=(\mathrm{mod}(p_jX+q_j,101)-50)/50$ and $X=4$, we obtain $\xi=(0.16,\,-0.66,\,-0.32,\,0.48)$. Controller gains are kept in the separate structure \texttt{G}. The Team~99 check also reproduces $\omega_0=616.69$\,rad/s, $K_y=1.2115$ and $K_\phi=17.367$. The nominal voltage headroom is $3.785$\,V per rotor.
-
-\paragraph{Simulation settings.}
-\begin{itemize}
-\item \textbf{Linear tests} (C.1--C.3, D.1--D.3): closed-loop state-space models built from
-the implemented controller structure, simulated with \texttt{lsim} on a uniform
-\SI{2}{ms} grid. Durations: 15\,s (C.2, C.3 setpoint-weight study), 25\,s (C.3), 20\,s (D.3).
-Initial state: hover (all perturbations zero).
-\item \textbf{Nonlinear tests} (C.4, D.4, E.3, E.4): the eight-state plant described in Section~\ref{sec:A} (equations (1)--(5) of the project statement)
-integrated with a fixed-step fourth-order Runge--Kutta scheme, $T_s=\SI{1}{ms}$, in the
-script \texttt{main.m}. The Simulink model \texttt{dual\_rotor\_project.slx} uses the same
-equations with solver \texttt{ode4}, fixed step \SI{1e-3}{s}. Initial conditions are
-those of Section 2.2 of the project statement ($x=0$, $y=1$\,m, all velocities zero,
-$\omega_1=\omega_2=\omega_0$), except where an initial attitude is stated.
-\item \textbf{Derivative filter:} $\tau_D=\SI{0.01}{s}=10\,T_s$, which satisfies
-$\tau_D\ge10T_s$. The filters act on perturbation signals ($y-y_0$, $\phi$, $x$) and the
-attitude filter is initialized at $\phi(0)$, so there is no derivative kick at $t=0$.
-\item \textbf{Step-size check:} the E.4 mission is repeated with $T_s=\SI{0.5}{ms}$
-(\cref{tab:E4}); all metrics agree to within a few percent.
-\end{itemize}
-
-\paragraph{Metrics.} Overshoot $M_p$ and the 2\,\% settling time $T_s$ are measured relative
-to the step size, from the instant of the step; a settling time counts only if the response
-stays inside the band until the end of the run. Voltage-limited time is the time in which
-the applied voltage differs from the requested one by more than \SI{1e-9}{V}.
-
-% ---------------------------------------------------------------------
 \FloatBarrier
 \section{Attitude and Altitude Control}
 \label{sec:C}
@@ -141,7 +110,7 @@ frequency, so the phase crosses $-\ang{180}$ twice. The loop stays stable for a 
 increase of up to 26.3\,dB and a gain decrease of up to 13.1\,dB. The root loci and Bode
 plots are shown in \cref{fig:C1}.
 
-\begin{figure}[p]
+\begin{figure}[htbp]
 \centering
 \begin{subfigure}{0.32\textwidth}\reportgraphic[\linewidth]{C1_rlocus_1.png}\caption{Attitude PD}\end{subfigure}
 \begin{subfigure}{0.32\textwidth}\reportgraphic[\linewidth]{C1_rlocus_2.png}\caption{Altitude PD}\end{subfigure}
@@ -153,6 +122,7 @@ plots are shown in \cref{fig:C1}.
 and Bode plots with margins.}
 \label{fig:C1}
 \end{figure}
+\FloatBarrier
 
 \subsection{Linear Step Tests}
 The attitude reference is stepped from 0 to \ang{5} and the altitude reference from 1\,m to
@@ -186,6 +156,8 @@ Altitude PID ($b=0.5$), 0.5 m & 2.23\,\% & 1.93 s & $M_p\le15\%,\ T_s\le5$ s & y
 \caption{C.2: linear step responses (step at $t=1$\,s).}
 \label{fig:C2}
 \end{figure}
+
+\FloatBarrier
 
 \subsection{Constant Disturbance Force and Integral Action}
 
@@ -228,11 +200,13 @@ the force is applied is \SI{0.102}{m} ($<0.2$\,m) and the error returns within
 
 \begin{figure}[!htbp]
 \centering
-\reportgraphic[0.75\textwidth]{C3_altitude.png}
+\reportgraphic[0.80\textwidth]{C3_altitude.png}
 \caption{C.3: top, PD vs.\ PID with the force $d_y=-0.1mg$ from $t=8$\,s; bottom, effect of
 the setpoint weight $b$ on the step response.}
 \label{fig:C3}
 \end{figure}
+
+\FloatBarrier
 
 \subsection{Nonlinear Test from $\phi(0)=\ang{10}$ without Horizontal Control}
 The nonlinear plant with voltage saturation is started at $\phi(0)=\ang{10}$ with
@@ -294,6 +268,8 @@ still has little overshoot because the reference does not pass through the deriv
 \label{fig:D1}
 \end{figure}
 
+\FloatBarrier
+
 \subsection{Feedback Sign and Time-Scale Separation}
 Since $G_{x\phi}=-g/s^2$ has a \emph{negative} gain, a positive position error must
 produce a \emph{negative} tilt: tilting by $\phi<0$ points the thrust towards $+x$. If the
@@ -344,6 +320,8 @@ separation limit it gives a worse one.
 and attitude (solid), and difference-channel input $u_\Delta$.}
 \label{fig:D3}
 \end{figure}
+
+\FloatBarrier
 
 \subsection{Nonlinear Test with the Horizontal Loop}
 Test C.4 is repeated with $x_{\mathrm{ref}}=0$, $y_{\mathrm{ref}}=1$\,m and the horizontal loop
@@ -449,6 +427,8 @@ rotor voltages, with and without anti-windup.}
 \label{fig:E3}
 \end{figure}
 
+\FloatBarrier
+
 \subsection{The 50\,s Mission}
 \label{sec:mission}
 The mission of the project statement is flown with the final classical controller
@@ -500,14 +480,12 @@ The step-size check shows that halving $T_s$ changes the main metrics by less th
 so the results are not affected by discretization.
 
 
-
 \begin{figure}[!htbp]
 \centering
-\reportgraphic[0.75\textwidth]{E4_mission.png}
+\reportgraphic[0.95\textwidth]{E4_mission.png}
 \caption{E.4 mission: position vs.\ waypoints, attitude and its reference, rotor voltages.
 The shaded band is the $d_x$ pulse; the dotted line marks the onset of $d_y$.}
 \label{fig:E4}
 \end{figure}
 
-% ---------------------------------------------------------------------
 \FloatBarrier
