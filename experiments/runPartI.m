@@ -436,11 +436,15 @@ writetable(pickupTable, ...
 
 %% Optional animation
 
+%% Optional animation
+
 if cfg.animate
 
     L = loadSharingLogs(S);
 
-    animator(L,P);
+    animator(L,P, ...
+        'Title','Part I - Two-Vehicle Load-Sharing Mission', ...
+        'Video',fullfile(cfg.outDir,'I_mission.mp4'));
 
 end
 

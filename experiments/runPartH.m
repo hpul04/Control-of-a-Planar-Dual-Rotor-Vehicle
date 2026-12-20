@@ -648,7 +648,9 @@ if cfg.animate
 
     L.omega2 = [SF.t SF.omega(:,2)];
 
-    animator(L,P,'Title','Part H - State Feedback');
+    animator(L,P, ...
+    'Title','Part H - State Feedback', ...
+    'Video',fullfile(cfg.outDir,'H5_mission.mp4'));
 
 end
 
