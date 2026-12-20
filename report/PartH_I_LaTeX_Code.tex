@@ -672,31 +672,13 @@ Fig.~\ref{fig:h_force_test}.
 
 \subsection{Full Mission Performance}
 
-The complete $50$~s mission defined in Part E is repeated
+The complete $50$~s mission defined in Section~\ref{sec:mission} is repeated
 using the integral state-feedback controller. The same
 nonlinear plant, commanded waypoints, initial conditions,
 disturbances and actuator constraints are retained to
 ensure a fair comparison.
 
-The horizontal disturbance is applied as
-
-\begin{equation}
-d_x(t)=
-\begin{cases}
-0.15mg, & 10\leq t<11,\\
-0, & \text{otherwise},
-\end{cases}
-\end{equation}
-
-while the vertical disturbance is defined as
-
-\begin{equation}
-d_y(t)=
-\begin{cases}
-0, & t<25,\\
--0.10mg, & t\geq25.
-\end{cases}
-\end{equation}
+The disturbance definitions are given in Section~\ref{sec:mission}.
 
 The mission performance is evaluated using the same
 metrics introduced in Part E.

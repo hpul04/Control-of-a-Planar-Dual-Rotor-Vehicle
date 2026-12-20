@@ -1,15 +1,22 @@
 \documentclass[11pt,a4paper]{article}
 
-% Overleaf compiler: LuaLaTeX
+% Overleaf compiler: pdfLaTeX
 \usepackage[a4paper,margin=1.9cm]{geometry}
-\usepackage{fontspec}
-\usepackage[english,bidi=basic,provide=*]{babel}
-\babelprovide[import,onchar=ids fonts]{english}
-\babelfont{rm}{Noto Sans}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
 \usepackage{amsmath,amssymb,booktabs,tabularx,array,graphicx,adjustbox}
 \usepackage{placeins}
+\usepackage{bm,siunitx,subcaption,listings}
+\sisetup{per-mode=symbol}
+\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\dd}{\,\mathrm{d}}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,frame=single,breaklines=true}
 \usepackage{xcolor}
 \usepackage{hyperref}
+\usepackage{cleveref}
 
 \definecolor{ituBlue}{RGB}{20,60,110}
 \definecolor{mutedGray}{RGB}{90,90,90}

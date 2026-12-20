@@ -32,6 +32,7 @@ Hover feasibility was checked for both unloaded and loaded conditions. The unloa
 For all Part~A time-domain simulations, the nonlinear and linearized differential equations were integrated in MATLAB using \texttt{ode45} with tight tolerances (\texttt{RelTol} $= 10^{-8}$, \texttt{AbsTol} $= 10^{-10}$, \texttt{MaxStep} $= 0.005\text{ s}$). A terminal ground-contact event stops the nonlinear simulation if $y \le 0$. Unless stated otherwise, every run starts from hover at $x(0)=0$, $y(0)=1\text{ m}$, $\phi(0)=0$, zero velocities, and $\omega_1(0)=\omega_2(0)=\omega_0$. All internal calculations use radians, with degrees used only for reporting and plots.
 
 \section{Plant Implementation and Open-Loop Verification}
+\label{sec:A}
 
 \subsection{State-Space Implementation and Signal Conventions}
 
@@ -124,6 +125,7 @@ $25^\circ$ & $-2.140$ & $-2.074$ & $1.000$ & $0.540$ \\
 The small-angle linear model is adequate for horizontal motion up to roughly $10^\circ$ (where $\sin\phi \approx \phi$ holds within $0.5\%$), but it completely misses the vertical coupling. In the linear model, $\cos\phi \approx 1$ keeps the vertical acceleration at zero, so $y$ remains fixed at $1\text{ m}$. In the nonlinear vehicle, tilting with constant hover thrust reduces the vertical thrust component to $mg\cos\phi$, producing a downward acceleration $\ddot{y} = g(\cos\phi - 1) < 0$. This altitude drop is negligible at $2^\circ$ ($0.003\text{ m}$), noticeable at $10^\circ$ ($0.075\text{ m}$), and severe at $25^\circ$ ($0.460\text{ m}$ in $1\text{ s}$).
 
 \section{Proportional Control Analysis}
+\label{sec:B}
 
 \subsection{Characteristic Polynomial and Routh--Hurwitz Criterion}
 
