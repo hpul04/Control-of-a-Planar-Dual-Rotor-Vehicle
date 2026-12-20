@@ -111,30 +111,12 @@ Team04_Project/
 │   ├── runSL.m
 │   └── saveFig.m
 ├── results/
-├── report/                  # Editable LaTeX sources (optional extra)
-├── report.pdf               # Final report, to be added before submission
-└── presentation.pdf         # Final slides, to be added before submission
+├── report/                  # Editable LaTeX sources
+├── report.pdf               # Final report
+└── presentation.pdf         # Final slides
 ```
 
 - `models/`: nonlinear and hover-linearized plants, state-space models and editable Simulink model.
 - `controllers/`: classical controller gains, transfer-function/closed-loop models and augmented state-feedback design.
 - `experiments/`: reproducible experiments A–I, numerical simulators, plotting, metric and logging adapters.
 - `results/`: generated PNG figures, CSV mission metrics and MAT simulation data.
-
-## Simulation and results
-
-Part A uses `ode45` (relative tolerance 1e-8, absolute tolerance 1e-10, maximum step 0.005 s). Linear controller experiments use Control System Toolbox analysis and simulation functions. Nonlinear MATLAB experiments use RK4 with a nominal 1 ms integration step; Parts E, H and I include finer-step 0.5 ms mission checks. The Simulink model is used for the additional Part E validation. All state angles are in radians internally; figures use labeled units.
-
-The batch run saves figures and available numerical datasets under `results/` and prints gain, stability, tracking and performance tables to the MATLAB Command Window. Selected mission and robustness tables are also saved as CSV (E.4, G.2/G.3, H.5 and I). Rerunning an experiment updates its corresponding output files.
-
-The supplied `animator.m` replays logged trajectories; it does not compute plant dynamics. E uses either Simulink logged signals or the MATLAB log adapter; H and I use MATLAB logs. The Part I visualization is kinematic: the payload is modeled by a time-varying translational mass, not by cable tension, payload swing or mechanical coupling.
-
-## Submission checklist
-
-- Run the default `main` in a fresh MATLAB R2025b session with the required products; check the generated figures and tables.
-- Test the one- and two-vehicle demonstration commands and the Part E/G tests.
-- Add the completed `report.pdf` (with team contributions, AI-use declaration and sources) and `presentation.pdf` to the project root.
-- Archive the complete `Team04_Project/` folder and submit one team archive to Ninova.
-- Each student submits their individual assessment PDF separately; these personal evaluations do not belong in the team repository.
-
-Course-provided files: `teamParameters.m` and `animator.m`, supplied with the KON314E term project. The report documents the team contributions and use of AI and other sources.
