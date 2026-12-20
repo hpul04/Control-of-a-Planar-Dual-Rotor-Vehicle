@@ -2,11 +2,11 @@
 % This file uses the existing report preamble (amsmath, graphicx, booktabs).
 % Figure paths are relative to the repository root.
 
-\section{Frequency-Domain Design of a Vertical-Speed Cascade}
+\section{Frequency-Domain Design of A Vertical-Speed Cascade}
 \label{sec:partF}
-The altitude PID controller developed in Part C is retained as the reference design. In this part, an alternative altitude-control architecture is investigated using an inner vertical-speed loop and an outer proportional altitude loop. The design is based on the hover-linearized model established in Part A and is subsequently tested on the nonlinear vehicle with the actuator constraints introduced in Part E.
+The altitude PID controller developed in Part C is retained as the reference design. In this part, an alternative altitude-control architecture is investigated using an inner vertical-speed loop and an outer proportional altitude loop.
 
-\subsection{Gain-only vertical-speed controller}
+\subsection{Gain-Only Vertical-Speed Controller}
 Let $w=\dot y$. From the altitude plant introduced previously, the vertical-speed plant is
 \begin{equation}
 G_w(s)=sG_y(s)=\frac{K_y}{s(1+\tau_m s)}.
@@ -28,19 +28,19 @@ K_{r0}=\lim_{s\to0}sK_0G_w(s)=K_0K_y=7.8795.
 \end{equation}
 For a ramp $w_{\mathrm{ref}}(t)=0.05t$, the steady-state tracking error is $0.05/K_{r0}=0.006346\,\mathrm{m/s}$. The frequency response of this baseline is included in Fig.~\ref{fig:f_bode_comp}.
 
-\subsection{Lead--lag compensation}
+\subsection{Lead--Lag Compensation}
 The required improvement in the ramp error constant is $c_r=8.32$. With both compensator stages normalized to unit DC gain, the controller gain must be
 \begin{equation}
 K_c=c_rK_0=54.8989.
 \end{equation}
-Increasing the gain alone gives a crossover frequency of $26.6107\,\mathrm{rad/s}$ and reduces the phase margin to $23.95^\circ$. Therefore, gain adjustment alone does not satisfy the desired phase margin and crossover requirements.
+Increasing the gain alone gives a crossover frequency of $26.6107\,\mathrm{rad/s}$ and reduces the phase margin to $23.95^\circ$. So, gain adjustment alone does not satisfy the desired phase margin and crossover requirements.
 
 The target crossover was chosen as $\omega_c=1/\tau_m=11.8192\,\mathrm{rad/s}$. At this frequency the uncompensated plant phase is $-135^\circ$. A lead stage providing $25^\circ$ of maximum phase advance was selected to allow for the phase loss of the subsequent lag stage:
 \begin{align}
-N_l&=\frac{1+\sin25^\circ}{1-\sin25^\circ}=2.4639,\\
-z_l&=\frac{\omega_c}{\sqrt{N_l}}=7.5297,
-& p_l&=N_lz_l=18.5524,\\
-F_l(s)&=N_l\frac{s+z_l}{s+p_l}.
+N_l&=\frac{1+\sin25^\circ}{1-\sin25^\circ}=2.4639,
+&z_l&=\frac{\omega_c}{\sqrt{N_l}}=7.5297,\\
+p_l&=N_lz_l=18.5524,
+&F_l(s)&=N_l\frac{s+z_l}{s+p_l}.
 \end{align}
 Here $z_l$ and $p_l$ denote positive pole/zero magnitudes. To lower the magnitude at the target crossover while preserving the required low-frequency gain, a lag stage was introduced:
 \begin{equation}
@@ -57,7 +57,7 @@ Thus, the final speed controller is
 \boxed{C_w(s)=54.8989\left(2.4639\frac{s+7.5297}{s+18.5524}\right)
 \left(\frac{s+1.1819}{6.1863(s+0.1911)}\right).}
 \end{equation}
-Since $F_l(0)=F_g(0)=1$, the final ramp error constant is $K_r=K_yK_c=65.5572$, exactly $8.32$ times the baseline value (using unrounded coefficients).
+Since $F_l(0)=F_g(0)=1$, the final ramp error constant is $K_r=K_yK_c=65.5572$, exactly $8.32$ times the baseline value.
 
 \begin{table}[!htbp]
 \centering
@@ -78,12 +78,14 @@ Lead--lag & 11.8192 & 65.22 & 8.32\\
 The compensated loop satisfies $\mathrm{PM}\ge60^\circ$ and $0.9\le\tau_m\omega_c\le1.1$, with $\tau_m\omega_c=1.0000$. Its gain margin is infinite, and its closed-loop poles are $-11.7336\pm j14.8947$, $-5.7721$, and $-1.3234$. Hence the nominal loop is stable. Figure~\ref{fig:f_bode_comp} illustrates how the lag stage limits the crossover while the lead stage restores the phase margin.
 \begin{figure}[!htbp]
 \centering
-\reportgraphic[0.95\linewidth]{F2_bode_comparison.png}
+\reportgraphic[0.9\linewidth]{F2_bode_comparison.png}
 \caption{Open-loop frequency responses of the baseline, increased-gain and lead--lag speed controllers.}
 \label{fig:f_bode_comp}
 \end{figure}
 
-\subsection{Linear speed tracking}
+\FloatBarrier
+
+\subsection{Linear Speed Tracking}
 The two closed-loop speed controllers were compared under a $0.2\,\mathrm{m/s}$ step reference. The control effort for this linear test is defined as $E_{u_\Sigma}=\int u_\Sigma^2(t)\,dt$, where $u_\Sigma$ is the incremental collective voltage input.
 \begin{table}[!htbp]
 \centering
@@ -103,7 +105,7 @@ Lead--lag & 0.1124 & 1.4640 & 6.71 & 0.6146\\
 
 \begin{figure}[!htbp]
 \centering
-\reportgraphic[0.95\linewidth]{F3_step_comparison.png}
+\reportgraphic[0.85\linewidth]{F3_step_comparison.png}
 \caption{Linear speed step tracking, tracking error and collective control input.}
 \label{fig:f_step}
 \end{figure}
@@ -114,7 +116,7 @@ For the ramp reference $w_{\mathrm{ref}}=0.05t$, the predicted errors are compar
 \centering
 \caption{Linear speed ramp tracking.}
 \label{tab:f_ramp}
-\begin{adjustbox}{max width=\linewidth}
+\begin{adjustbox}{max width=0.80\linewidth}
 \begin{tabular}{lrrr}
 \toprule
 Controller & $K_r$ & Predicted error (m/s) & Simulated error (m/s)\\
@@ -127,13 +129,13 @@ Lead--lag & 65.5572 & 0.0007627 & 0.0007627\\
 \end{table}
 \begin{figure}[!htbp]
 \centering
-\reportgraphic[0.95\linewidth]{F3_ramp_comparison.png}
+\reportgraphic[0.90\linewidth]{F3_ramp_comparison.png}
 \caption{Speed ramp tracking and analytical steady-state error levels.}
 \label{fig:f_ramp}
 \end{figure}
-The theoretical and simulated improvements are both $8.32$, confirming the low-frequency design objective.
+\FloatBarrier
 
-\subsection{Outer altitude-loop design}
+\subsection{Outer Altitude-Loop Design}
 The closed inner speed loop is
 \begin{equation}
 T_w(s)=\frac{C_w(s)G_w(s)}{1+C_w(s)G_w(s)}.
@@ -151,10 +153,12 @@ The outer phase margin is $78.93^\circ$, and the inner-to-outer crossover ratio 
 \label{fig:f_outer}
 \end{figure}
 
-\subsection{Nonlinear validation and comparison with the altitude PID}
+\FloatBarrier
+
+\subsection{Nonlinear Validation and Comparison with the Altitude PID}
 The nonlinear hover bias, mixer, voltage and voltage-rate limits of Part E were retained. The horizontal loop was disconnected and $\phi_{\mathrm{ref}}=0$ throughout the tests. The full mission was not repeated for this alternative controller.
 
-\subsubsection{Isolated vertical-speed control}
+\subsubsection{Isolated Vertical-Speed Control}
 A speed command of $0.2\,\mathrm{m/s}$ was applied for $1\le t<6\,\mathrm{s}$ and was zero elsewhere during the 12-second simulation. The ideal altitude increase is
 \begin{equation}
 \Delta y=\int_1^6 0.2\,dt=1\,\mathrm{m}.
@@ -167,8 +171,10 @@ The simulated final altitude is $2.0002\,\mathrm{m}$ from an initial altitude of
 \label{fig:f_nl_speed}
 \end{figure}
 
-\subsubsection{Altitude cascade and disturbance rejection}
-In the 25-second test, the altitude reference steps from $1$ to $1.5\,\mathrm{m}$ at $t=1\,\mathrm{s}$, and a persistent vertical force $d_y=-0.10mg$ is introduced at $t=8\,\mathrm{s}$. The cascade uses the limited inner-loop command
+\FloatBarrier
+
+\subsubsection{Altitude Cascade and Disturbance Rejection}
+In this test, the altitude tracking error is defined as $e_y=y_{\mathrm{ref}}-y$, unlike the signed mission errors in Section~\ref{sec:mission}. In the 25-second test, the altitude reference steps from $1$ to $1.5\,\mathrm{m}$ at $t=1\,\mathrm{s}$, and a persistent vertical force $d_y=-0.10mg$ is introduced at $t=8\,\mathrm{s}$. The cascade uses the limited inner-loop command
 \begin{equation}
 w_{\mathrm{ref}}=\operatorname{sat}_{[-0.3,\,0.3]}\bigl(k_h(y_{\mathrm{ref}}-y)\bigr).
 \end{equation}
@@ -176,7 +182,7 @@ The same test was repeated with the integral altitude controller from Part C. Th
 \begin{figure}[!htbp]
 \centering
 \reportgraphic[0.95\linewidth]{F5_altitude_comparison.png}
-\caption{Nonlinear altitude tracking with cascade and PID control, including error, speed-reference limiting and applied motor voltage. The disturbance begins at 8 s.}
+\caption{Nonlinear altitude tracking with cascade and PID control. The disturbance begins at 8 s.}
 \label{fig:f_nl_altitude}
 \end{figure}
 \begin{table}[!htbp]
@@ -197,9 +203,12 @@ Peak applied motor voltage (V) & 10.054 & 9.201\\
 \end{tabular}
 \end{adjustbox}
 \end{table}
+\FloatBarrier
 The final altitude errors in Table~\ref{tab:f_nl_compare} are means over the last two seconds of each simulation. For this nonlinear comparison, control effort is the integrated sum of squared motor-voltage deviations from the nominal hover bias, as in the mission tests. The PID tracks the initial altitude step faster and achieves zero final offset. The cascade limits the commanded climbing speed, reducing the initial tracking speed; however, its largest disturbance-induced error is approximately $75\%$ lower than that of the PID. Its total control effort is slightly smaller despite a larger peak voltage.
 
-\subsubsection{Equivalent gain and steady-state offset}
+\FloatBarrier
+
+\subsubsection{Equivalent Gain and Steady-State Offset}
 For constant altitude reference and disturbance, $w_{\mathrm{ss}}=0$, the lag and lead stages each have unit DC gain and the speed-reference limiter is inactive near equilibrium. Thus,
 \begin{equation}
 u_{\Sigma,\mathrm{ss}}=C_w(0)k_he_{y,\mathrm{ss}}
@@ -220,7 +229,7 @@ The offset is small because the equivalent DC proportional gain is large, but no
 \label{sec:partG}
 The robustness study is performed on the classical controller architecture of Parts C--E, not the alternative vertical-speed cascade of Part F. All nominal controller gains are retained; the tests assess the consequences of plant uncertainty and actuator delay without retuning.
 
-\subsection{Nominal stability margins}
+\subsection{Nominal Stability Margins}
 Using the previously defined plant and controller transfer functions, the open-loop responses considered are
 \begin{equation}
 L_y=G_yC_y,\qquad L_\phi=G_\phi C_\phi,\qquad
@@ -246,11 +255,12 @@ Horizontal & 0 & $-\infty$ & 1.1170 & 33.819\\
 \end{tabular}
 \end{adjustbox}
 \end{table}
+\FloatBarrier
 All three nominal closed loops are stable. Multiple gain margins occur because the phase may cross $-180^\circ$ more than once. For the altitude loop, the negative gain margin represents a lower gain boundary rather than instability at the nominal gain. A scalar gain factor of approximately $0.220$ or $20.68$ reaches the respective lower or upper boundary. The entries at zero frequency reflect the limiting phase of the integrating plants, not a finite-frequency destabilizing gain increase. The horizontal loop has the smallest nonzero-frequency positive gain margin ($9.05\,\mathrm{dB}$, a factor of about $2.83$) and the smallest phase margin, indicating relatively low robustness to gain increases. These are local linear margins, not guarantees of nonlinear mission performance.
 
 \begin{figure}[!htbp]
 \centering
-\reportgraphic[0.95\linewidth]{G1_Altitude.png}
+\reportgraphic[0.8\linewidth]{G1_Altitude.png}
 \caption{Nominal altitude PID loop Bode response.}
 \label{fig:g1_y}
 \end{figure}
@@ -267,8 +277,10 @@ All three nominal closed loops are stable. Multiple gain margins occur because t
 \label{fig:g1_x}
 \end{figure}
 
-\subsection{Parameter robustness}
-The 50-second nonlinear mission of Part E was repeated at the four combinations of $m/m_0\in\{0.8,1.2\}$ and $\tau_m/\tau_{m0}\in\{0.7,1.3\}$, in addition to the nominal case. The nominal controllers, hover bias and initial rotor conditions were unchanged. The reference sequence and disturbances are those used in Part E. The disturbance forces are computed from the nominal mass, so their absolute magnitudes are identical across the parameter cases. Following the mission metrics, the signed errors in this section are defined as $e_x=x-x_{\mathrm{ref}}$ and $e_y=y-y_{\mathrm{ref}}$. The pulse peak is the largest absolute horizontal deviation from the active waypoint during the pulse/recovery window; the return time is measured from pulse onset until the error remains within $0.05\,\mathrm{m}$ in that window. The limiter fraction measures samples for which the requested and applied motor voltages differ.
+\FloatBarrier
+
+\subsection{Parameter Robustness}
+The 50-second nonlinear mission of Section~\ref{sec:mission} was repeated at the four combinations of $m/m_0\in\{0.8,1.2\}$ and $\tau_m/\tau_{m0}\in\{0.7,1.3\}$, in addition to the nominal case. The nominal controllers, hover bias and initial rotor conditions were unchanged. The disturbance forces are computed from the nominal mass, so their absolute magnitudes are identical across the parameter cases. Following the mission metrics, the signed errors in this section are defined as $e_x=x-x_{\mathrm{ref}}$ and $e_y=y-y_{\mathrm{ref}}$. The pulse peak is the largest absolute horizontal deviation from the active waypoint during the pulse/recovery window; the return time is measured from pulse onset until the error remains within $0.05\,\mathrm{m}$ in that window. The limiter fraction measures samples for which the requested and applied motor voltages differ.
 \begin{figure}[!htbp]
 \centering
 \reportgraphic[0.95\linewidth]{G2_robustness.png}
@@ -319,7 +331,9 @@ All five missions are completed without ground contact, without exceeding the $2
 
 The increase in $E_u$, especially for the heavier cases, includes the sustained voltage deviation from the nominal hover bias. It should not be interpreted as a direct measurement of electrical energy. Within the tested parameter range, varying mass has a larger visible influence on the mission than changing the motor time constant.
 
-\subsection{Effect of actuator time delay}
+\FloatBarrier
+
+\subsection{Effect of Actuator Time Delay}
 For a pure delay $e^{-sT_d}$ in a loop, magnitude is unchanged and the phase loss at a gain crossover is $\omega_cT_d$ radians. Consequently, the nominal crossover-based delay margin is
 \begin{equation}
 T_{d,\mathrm{crit}}=\frac{\mathrm{PM}\,\pi/180}{\omega_c},
@@ -379,7 +393,7 @@ $T_d$ (s) & $e_{x,f}$ (m) & $e_{y,f}$ (m) & Lim. 1 (\%) & Lim. 2 (\%) & $E_u$ ($
 
 At $0.05$ and $0.129\,\mathrm{s}$, the mission remains successful, although oscillations and actuator effort increase as the delay approaches the predicted boundary. At $0.194\,\mathrm{s}$, persistent large oscillations, voltage limiting, and an attitude-limit violation occur, followed by ground contact at approximately 30 s. The run ends prematurely; its RMS and integrated-effort metrics cover only the observed interval and are not directly equivalent to full-mission metrics. The observed stable and failed cases bracket the analytical delay prediction, without establishing the exact nonlinear failure threshold.
 
-\subsection{First-order Pad\'e approximation}
+\subsection{First-Order Pad\'e Approximation}
 The first-order Pad\'e representation of the actuator delay is
 \begin{equation}
 D_P(s)=\frac{1-sT_d/2}{1+sT_d/2}.
@@ -390,49 +404,15 @@ Both $D_P(j\omega)$ and the exact delay have unit magnitude. Their phases, howev
 \qquad
 \angle e^{-j\omega T_d}=-\omega T_d.
 \end{equation}
-Hence the gain crossover stays unchanged and the exact phase margin at the nominal crossover is reduced by $\omega_cT_d$ radians. For the Pad\'e model the corresponding reduction is $2\tan^{-1}(\omega_cT_d/2)$. MATLAB was used to obtain the Pad\'e margins and closed-loop stability for each tested delay.
-\begin{table}[!htbp]
-\centering
-\small
-\caption{Exact-delay and first-order Pad\'e phase margins (degrees), and Pad\'e gain margin (dB).}
-\label{tab:g4}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{lrrrrl}
-\toprule
-Loop & $T_d$ (s) & PM exact & PM Pad\'e & GM Pad\'e & Stable Pad\'e\\
-\midrule
-Altitude & 0 & 39.198 & 39.198 & -13.147 & Yes\\
-& .050 & 27.078 & 27.123 & 10.567 & Yes\\
-& .129 & 7.928 & 8.671 & 2.964 & Yes\\
-& .194 & -7.829 & -5.427 & -2.452 & No\\
-\midrule
-Attitude & 0 & 43.479 & 43.479 & 26.390 & Yes\\
-& .050 & 30.698 & 30.750 & 10.651 & Yes\\
-& .129 & 10.504 & 11.371 & 3.217 & Yes\\
-& .194 & -6.112 & -3.323 & -0.929 & No\\
-\midrule
-Horizontal & 0 & 33.819 & 33.819 & 9.048 & Yes\\
-& .050 & 30.619 & 30.620 & 7.861 & Yes\\
-& .129 & 25.563 & 25.578 & 6.252 & Yes\\
-& .194 & 21.403 & 21.452 & 5.094 & Yes\\
-\midrule
-Combined cascade & 0 & 41.179 & 41.179 & -9.023 & Yes\\
-& .050 & 29.439 & 29.480 & -8.478 & Yes\\
-& .129 & 10.890 & 11.567 & 3.515 & Yes\\
-& .194 & -4.373 & -2.178 & -0.731 & No\\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\end{table}
-The reported Pad\'e gain margins are the margins selected by \texttt{margin}; where multiple crossings occur, their sign alone does not determine closed-loop stability.
+Hence the gain crossover stays unchanged and the exact phase margin at the nominal crossover is reduced by $\omega_cT_d$ radians. For the Pad\'e model the corresponding reduction is $2\tan^{-1}(\omega_cT_d/2)$.
+
 \begin{figure}[!htbp]
 \centering
 \reportgraphic[0.95\linewidth]{G4_pade_comparison.png}
 \caption{Phase-margin variation with exact delay and first-order Pad\'e delay for the classical loops and combined lateral cascade.}
 \label{fig:g4}
 \end{figure}
-
-For small delays the two phase-margin curves are nearly identical. At $T_d=0.05\,\mathrm{s}$, the largest phase-margin difference among the four loops is only $0.053^\circ$. At $0.129\,\mathrm{s}$ it reaches $0.87^\circ$, and at $0.194\,\mathrm{s}$ it reaches $2.79^\circ$. The horizontal loop is less affected over this delay range because its crossover frequency is lower; the nominal altitude loop, not the horizontal loop, limits the actuator delay.
+\FloatBarrier
 
 \paragraph{Where the approximation becomes misleading.}
 For positive $\omega T_d$, $2\tan^{-1}(\omega T_d/2)<\omega T_d$. Therefore, the first-order Pad\'e model always underestimates the phase lag at a given frequency and yields an optimistic crossover phase margin. The discrepancy is particularly important near the stability boundary, where even a small phase error can reverse the predicted sign of the margin. For the altitude loop, the exact critical delay is $0.1617\,\mathrm{s}$, whereas the Pad\'e zero-margin delay is
@@ -441,8 +421,3 @@ T_{d,P}=\frac{2}{\omega_c}\tan\left(\frac{\mathrm{PM}_0\pi}{360}\right)
 \approx0.1683\,\mathrm{s}.
 \end{equation}
 For example, at $T_d=0.165\,\mathrm{s}$, the exact-delay crossover phase margin is approximately $-0.80^\circ$, but the Pad\'e prediction is approximately $+0.72^\circ$. Thus, the approximation can predict a positive margin even beyond the exact critical delay. This example is an analytical comparison, not an additional nonlinear simulation. At higher frequencies the exact-delay phase continues to decrease without bound, while the first-order Pad\'e phase approaches $-180^\circ$; additional phase crossings may therefore be missed. The first-order result is useful for small delays but should not be treated as a conservative stability guarantee close to the critical delay.
-
-% Suggested addition to the report's consolidated AI-use declaration:
-% ChatGPT was used in Parts F and G to assist with controller derivations,
-% MATLAB implementation and debugging, interpretation of simulation outputs,
-% and preparation of the corresponding report sections.

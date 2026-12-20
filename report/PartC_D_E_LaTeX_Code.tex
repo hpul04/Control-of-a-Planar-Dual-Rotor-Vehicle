@@ -1,0 +1,491 @@
+% ---------------------------------------------------------------------
+\FloatBarrier
+\section{Attitude and Altitude Control}
+\label{sec:C}
+
+\subsection*{Controller Structure}
+Both channels have the same plant form,
+\begin{equation}
+G(s)=\frac{K}{s^2(\tau_m s+1)},\qquad K=K_\phi \text{ (attitude)},\quad K=K_y \text{ (altitude)}.
+\end{equation}
+Part B showed that proportional feedback cannot stabilize this type-2 third-order plant:
+the $s^1$ coefficient of $\tau_m s^3+s^2+KK_P$ is missing. Derivative action supplies that
+coefficient. Following the project statement, the derivative acts on the \emph{measured
+output} and is filtered:
+\begin{equation}
+u = K_P\,(b\,r-y) - \frac{K_Ds}{\tau_Ds+1}\,y + \frac{K_I}{s}\,(r-y).
+\label{eq:ctrl}
+\end{equation}
+The attitude controller is a PD ($K_I=0$, $b=1$). For the altitude channel a PD
+($K_I=0$, $b=1$) is designed first and a PID with setpoint weight $b=0.5$ is the final
+controller.
+
+\subsection{Design by Coefficient Matching}
+
+\paragraph{PD.} With ideal PD feedback the characteristic equation is
+\begin{equation}
+\tau_m s^3+s^2+KK_Ds+KK_P=0 \;\Longleftrightarrow\;
+s^3+\tfrac{1}{\tau_m}s^2+\tfrac{KK_D}{\tau_m}s+\tfrac{KK_P}{\tau_m}=0 .
+\end{equation}
+Routh--Hurwitz gives the stability conditions
+\begin{equation}
+K_P>0,\qquad K_D>0,\qquad \frac{1}{\tau_m}\cdot\frac{KK_D}{\tau_m}>\frac{KK_P}{\tau_m}
+\;\Longleftrightarrow\; K_D>\tau_m K_P .
+\end{equation}
+We place a dominant pair with $\omega_n,\zeta$ and a third real pole at $-p$:
+$(s^2+2\zeta\omega_ns+\omega_n^2)(s+p)$. Because the $s^2$ coefficient $1/\tau_m$ is fixed by
+the plant, $p$ is not free:
+\begin{equation}
+p=\frac{1}{\tau_m}-2\zeta\omega_n,\qquad
+K_D=\frac{\tau_m}{K}\bigl(\omega_n^2+2\zeta\omega_n p\bigr),\qquad
+K_P=\frac{\tau_m}{K}\,\omega_n^2 p .
+\end{equation}
+This is implemented by the anonymous function \texttt{pd(K,wn,z)} in \texttt{main.m}.
+The choices are $\zeta=0.7$ (about 5\,\% overshoot for a pure second-order pair) and
+$\omega_n=4$\,rad/s for attitude and $\omega_n=2$\,rad/s for altitude. The attitude loop is
+made twice as fast because it is the inner loop of the horizontal cascade (Part D).
+For $\tau_m=0.0846$\,s the third pole is at $p=6.22$ (attitude) and $p=9.02$ (altitude),
+i.e.\ 1.6 and 4.5 times faster than $\omega_n$. In both cases $K_D>\tau_mK_P$ holds.
+
+\paragraph{PID.} With integral action and derivative on the output the characteristic
+equation becomes fourth order,
+\begin{equation}
+\tau_m s^4+s^3+KK_Ds^2+KK_Ps+KK_I=0 .
+\end{equation}
+The desired polynomial is $(s^2+2\zeta\omega_ns+\omega_n^2)(s+p_3)(s+p_4)$ with
+$\omega_n=3$\,rad/s, $\zeta=0.7$, $p_3=1.5$ and again $p_4=1/\tau_m-2\zeta\omega_n-p_3=6.12$
+fixed by the plant. Matching the $s^2$, $s$ and $s^0$ coefficients gives $K_D$, $K_P$ and
+$K_I$ directly. The slow real pole $p_3=1.5$ sets the speed at which the integrator
+removes a disturbance offset; putting it closer to the origin would make the recovery in
+C.3 slower, while moving it to the left would push $p_4$ towards the origin.
+
+\begin{table}[!htbp]
+\centering
+\caption{Controller gains of Part C ($\tau_D=0.01$\,s).}
+\label{tab:gainsC}
+\small
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+Controller & $K_P$ & $K_D$ & $K_I$ & $b$ & design poles\\
+\midrule
+Attitude PD  & 0.5026 V/rad & 0.2567 V\,s/rad & -- & 1 & $\omega_n=4,\ \zeta=0.7,\ p=6.22$\\
+Altitude PD  & 2.5561 V/m & 2.0727 V\,s/m & -- & 1 & $\omega_n=2,\ \zeta=0.7,\ p=9.02$\\
+Altitude PID & 7.5900 V/m & 3.5553 V\,s/m & 5.8531 V/(m\,s) & 0.5 & $\omega_n=3,\ \zeta=0.7,\ 1.5,\ 6.12$\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Recheck with the derivative filter.} The filter adds one state per loop.
+The closed-loop poles were recomputed from the implemented state-space model
+(\texttt{loopC}) and from \texttt{pole(feedback(L,1))}; both agree (\cref{tab:polesC}).
+The filter pole appears near $-100$ and the dominant pair moves slightly, e.g.\ for the
+attitude loop from $\omega_n=4,\ \zeta=0.70$ to $\omega_n=4.37,\ \zeta=0.69$. All loops remain
+stable with a well-damped dominant pair.
+
+\begin{table}[!htbp]
+\centering
+\caption{Closed-loop poles with the derivative filter, and loop margins
+($L=C\,G$, loop opened at the plant input).}
+\label{tab:polesC}
+\small
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{l>{\raggedright}p{4.6cm}>{\raggedright\arraybackslash}p{6.6cm}}
+\toprule
+Loop & closed-loop poles & margins\\
+\midrule
+Attitude PD & $-3.04\pm3.15j,\ -5.18,\ -100.6$ & PM $=\ang{43.5}$ at 4.46 rad/s; GM $=26.4$ dB at 31.1 rad/s\\
+Altitude PD & $-1.46\pm1.44j,\ -8.58,\ -100.3$ & PM $=\ang{51.3}$ at 2.68 rad/s; GM $=31.9$ dB at 32.3 rad/s\\
+Altitude PID & $-2.53\pm2.19j,\ -1.59,\ -4.59,\ -100.6$ & PM $=\ang{39.2}$ at 4.23 rad/s; GM $=+26.3$ dB at 30.8 rad/s; gain-decrease margin $13.1$ dB at 1.42 rad/s\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The altitude PID loop is conditionally stable: the integrator adds $-\ang{90}$ at low
+frequency, so the phase crosses $-\ang{180}$ twice. The loop stays stable for a gain
+increase of up to 26.3\,dB and a gain decrease of up to 13.1\,dB. The root loci and Bode
+plots are shown in \cref{fig:C1}.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.32\textwidth}\reportgraphic[\linewidth]{C1_rlocus_1.png}\caption{Attitude PD}\end{subfigure}
+\begin{subfigure}{0.32\textwidth}\reportgraphic[\linewidth]{C1_rlocus_2.png}\caption{Altitude PD}\end{subfigure}
+\begin{subfigure}{0.32\textwidth}\reportgraphic[\linewidth]{C1_rlocus_3.png}\caption{Altitude PID}\end{subfigure}\\[4pt]
+\begin{subfigure}{0.32\textwidth}\reportgraphic[\linewidth]{C1_bode_1.png}\caption{Attitude PD}\end{subfigure}
+\begin{subfigure}{0.32\textwidth}\reportgraphic[\linewidth]{C1_bode_2.png}\caption{Altitude PD}\end{subfigure}
+\begin{subfigure}{0.32\textwidth}\reportgraphic[\linewidth]{C1_bode_3.png}\caption{Altitude PID}\end{subfigure}
+\caption{C.1: root loci of $L(s)$ with the chosen closed-loop poles (black squares),
+and Bode plots with margins.}
+\label{fig:C1}
+\end{figure}
+\FloatBarrier
+
+\subsection{Linear Step Tests}
+The attitude reference is stepped from 0 to \ang{5} and the altitude reference from 1\,m to
+1.5\,m at $t=1$\,s (\cref{fig:C2}). \Cref{tab:C2} shows that all targets are met with margin.
+The peak channel input is small: \SI{0.044}{V} on $u_\Delta$ for the attitude step and
+\SI{1.97}{V} on $u_\Sigma$ for the PID altitude step (\SI{0.99}{V} per rotor).
+
+\begin{table}[!htbp]
+\centering
+\caption{C.2 linear step results.}
+\label{tab:C2}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Test & $M_p$ & $T_s$ (2\,\%) & target & met\\
+\midrule
+Attitude PD, \ang{5}       & 2.42\,\% & 1.48 s & $M_p\le15\%,\ T_s\le2$ s & yes\\
+Altitude PD, 0.5 m         & 4.04\,\% & 3.02 s & $M_p\le15\%,\ T_s\le5$ s & yes\\
+Altitude PID ($b=0.5$), 0.5 m & 2.23\,\% & 1.93 s & $M_p\le15\%,\ T_s\le5$ s & yes\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.32\textwidth}\reportgraphic[\linewidth]{C2_step_1.png}\caption{Attitude PD}\end{subfigure}
+\begin{subfigure}{0.32\textwidth}\reportgraphic[\linewidth]{C2_step_2.png}\caption{Altitude PD}\end{subfigure}
+\begin{subfigure}{0.32\textwidth}\reportgraphic[\linewidth]{C2_step_3.png}\caption{Altitude PID}\end{subfigure}
+\caption{C.2: linear step responses (step at $t=1$\,s).}
+\label{fig:C2}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{Constant Disturbance Force and Integral Action}
+
+\paragraph{PD offset.} A force $d_y=-0.10\,mg$ enters at the acceleration level,
+$\ddot{\delta y}=(k_T/m)\,\omega_\Sigma+d_y/m$. In steady state $\omega_\Sigma=k_vu_\Sigma$, all derivatives vanish,
+the filtered derivative term is zero, and the plant input must cancel the force:
+$K_y u_\Sigma = 0.1g$. With PD control $u_\Sigma=K_P e_{ss}$, so
+\begin{equation}
+e_{ss}=\frac{0.1\,g}{K_yK_P}=\frac{0.981}{1.1941\times2.5561}=\SI{0.3214}{m}.
+\end{equation}
+The linear simulation gives \SI{0.3214}{m}, identical to the prediction (\cref{fig:C3}).
+The two integrators of the plant do not remove this offset because they lie
+\emph{downstream} of the point where the disturbance enters. An integrator rejects a
+constant disturbance only if it is between the error and the disturbance input; here the
+controller has no integrator, so a constant control effort can only be produced by a
+constant error.
+
+\paragraph{Integral of the error after a step.} With \eqref{eq:ctrl}, no disturbance and a
+step $r(t)=r_0\,\mathbf{1}(t)$, the plant contains integrators, so in steady state
+$u_\Sigma=0$, $y=r_0$ and the derivative term is zero. Hence
+\begin{equation}
+0 = K_P(b r_0-r_0) + K_I\int_0^\infty e\dd t
+\quad\Longrightarrow\quad
+\int_0^\infty e\dd t=\frac{(1-b)K_P}{K_I}\,r_0 .
+\end{equation}
+For $b=1$ (proportional action on the error) the integral is zero. Since $e>0$ right after
+the step, the error \emph{must} become negative at some point, i.e.\ the response must
+overshoot. With $b=0.5$ the predicted integral is
+$0.5\times7.59/5.853\times0.5=\SI{0.3242}{m\,s}$; the simulation gives
+\SI{0.3242}{m\,s}, and for $b=1$ it gives \SI{2.0e-10}{m\,s} ($\approx0$). The
+overshoot falls from \SI{37.4}{\percent} ($b=1$) to \SI{2.2}{\percent} ($b=0.5$)
+(\cref{fig:C3}, bottom). Setpoint weighting changes only the zero of the
+reference-to-output transfer function; the closed-loop poles and the disturbance response
+are unchanged. This is why we chose it over a reference prefilter.
+
+\paragraph{PID with the force.} With the final PID ($b=0.5$) the maximum deviation after
+the force is applied is \SI{0.102}{m} ($<0.2$\,m) and the error returns within
+\SI{0.02}{m} after \SI{2.18}{s} ($<6$\,s). The step targets of C.2 are also met
+(\cref{tab:C2}). The PID is therefore the altitude controller used from here on.
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.80\textwidth]{C3_altitude.png}
+\caption{C.3: top, PD vs.\ PID with the force $d_y=-0.1mg$ from $t=8$\,s; bottom, effect of
+the setpoint weight $b$ on the step response.}
+\label{fig:C3}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{Nonlinear Test from $\phi(0)=\ang{10}$ without Horizontal Control}
+The nonlinear plant with voltage saturation is started at $\phi(0)=\ang{10}$ with
+$\phi_{\mathrm{ref}}=0$, $y_{\mathrm{ref}}=1$\,m and no horizontal loop
+(\cref{fig:C4D4}, red). The attitude loop brings $\phi$ back to zero within about 1.5\,s and
+the altitude dips only to \SI{0.991}{m}. However, while the vehicle is tilted by a positive
+angle the thrust has a component $-(F_1+F_2)\sin\phi$ in $x$, which accelerates it to the
+left. When $\phi$ returns to zero this horizontal velocity remains, because $x$ is a pure
+double integrator with no drag and no position feedback: $\ddot x=-g\phi$ only. At the end of
+the 15\,s run the vehicle still drifts at $\dot x=\SI{-0.92}{m/s}$ and has reached
+$x=\SI{-13.5}{m}$. It will not return to its starting position; only a horizontal
+position loop that commands a counter-tilt can do this (Part D).
+
+% ---------------------------------------------------------------------
+\FloatBarrier
+\section{Horizontal Position Cascade}
+\label{sec:D}
+
+\subsection{Inner-Loop Transfer Function}
+The implemented attitude loop is
+$u_\Delta = K_P(\phi_{\mathrm{ref}}-\phi)-\frac{K_Ds}{\tau_Ds+1}\phi$ with
+$G_\phi=K_\phi/(s^2(\tau_ms+1))$. Solving for $\Phi/\Phi_{\mathrm{ref}}$ gives
+\begin{equation}
+T_\phi(s)=\frac{K_\phi K_P(\tau_Ds+1)}
+{(\tau_ms^3+s^2)(\tau_Ds+1)+K_\phi(K_P\tau_D+K_D)s+K_\phi K_P},
+\end{equation}
+which has unit DC gain and the poles of \cref{tab:polesC} (attitude row). Its closed-loop
+bandwidth is $\omega_{B,\phi}=\SI{3.51}{rad/s}$.
+Note the zero at $-1/\tau_D$: because the derivative acts on the output, the reference
+sees only $K_P$ and $T_\phi$ has no zero from the PD.
+
+The horizontal controller is designed on $G_{x\phi}(s)T_\phi(s)$ with
+$G_{x\phi}=-g/s^2$, and uses the same derivative-on-measurement structure:
+\begin{equation}
+\phi_{\mathrm{ref}} = -\Bigl[K_{Px}(x_{\mathrm{ref}}-x)-\frac{K_{Dx}s}{\tau_Ds+1}x\Bigr],
+\qquad |\phi_{\mathrm{ref}}|\le\ang{20}.
+\end{equation}
+Starting from the ideal-inner-loop approximation $T_\phi=1$, the outer loop is
+$\ddot x = g\,(K_{Px}e_x-K_{Dx}\dot x)$, whose characteristic polynomial
+$s^2+gK_{Dx}s+gK_{Px}$ is matched to $s^2+2\zeta_x\omega_{n,x}s+\omega_{n,x}^2$:
+\begin{equation}
+K_{Px}=\frac{\omega_{n,x}^2}{g},\qquad K_{Dx}=\frac{2\zeta_x\omega_{n,x}}{g}.
+\end{equation}
+This only gives a starting point. The final choice is checked on the full model
+$G_{x\phi}T_\phi C_x$ (seven states, \texttt{xloop} in \texttt{main.m}): root locus, Bode
+plot and step response (\cref{fig:D1,fig:D3}). Selected tuning: $\omega_{n,x}=0.7$\,rad/s,
+$\zeta_x=0.75$, i.e.\ $K_{Px}=\SI{0.04995}{rad/m}$, $K_{Dx}=\SI{0.1070}{rad\,s/m}$.
+With the real attitude loop the closed-loop poles are $-0.82\pm1.09j$, $-1.11$,
+$-4.25\pm2.34j$ and two filter poles near $-100$. The outer loop has
+PM $=\ang{33.8}$ at 1.12\,rad/s and GM $=9.05$\,dB at 2.59\,rad/s. The PM is lower than
+the ideal $\zeta=0.75$ suggests because of the phase lag of $T_\phi$; the step response
+still has little overshoot because the reference does not pass through the derivative term.
+
+\begin{figure}[!htbp]
+\centering
+\begin{subfigure}{0.45\textwidth}\reportgraphic[\linewidth]{D1_rlocus.png}\caption{Root locus}\end{subfigure}
+\begin{subfigure}{0.45\textwidth}\reportgraphic[\linewidth]{D1_bode.png}\caption{Bode, margins}\end{subfigure}
+\caption{D.1: horizontal loop $G_{x\phi}(s)T_\phi(s)C_x(s)$ for the selected tuning.}
+\label{fig:D1}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{Feedback Sign and Time-Scale Separation}
+Since $G_{x\phi}=-g/s^2$ has a \emph{negative} gain, a positive position error must
+produce a \emph{negative} tilt: tilting by $\phi<0$ points the thrust towards $+x$. If the
+controller had the usual sign, the loop gain would be negative and the loop would be
+unstable for every positive gain. The leading minus sign in $\phi_{\mathrm{ref}}$ makes the
+loop gain $-C_x G_{x\phi}T_\phi = gC_xT_\phi/s^2$ positive.
+
+The closed-loop bandwidths (each relative to its own DC gain) and their ratios are in
+\cref{tab:D3}. For the selected tuning the ratio is $3.51/1.04=3.38\ge3$, so the inner loop
+is fast enough for the design assumptions to be reasonable.
+
+\subsection{Horizontal Step and Comparison of Tunings}
+$x_{\mathrm{ref}}$ is stepped from 0 to $a=0.968$\,m at $t=1$\,s on the linear model.
+Three outer-loop tunings were compared (\cref{tab:D3}, \cref{fig:D3}).
+
+\begin{table}[!htbp]
+\centering
+\caption{D.3 horizontal step for three outer-loop tunings. $E_\Delta=\int u_\Delta^2\dd t$.}
+\label{tab:D3}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccc}
+\toprule
+Tuning & $\omega_{n,x}$ & $\zeta_x$ & $M_p$ & $T_s$ & $\omega_{B,x}$ (rad/s) & $\omega_{B,\phi}/\omega_{B,x}$ & $|\phi|_{\max}$ & $E_\Delta$ (V$^2$s)\\
+\midrule
+slow     & 0.5 & 0.80 & 0.19\,\% & 7.05 s & 0.54 & 6.49 & \ang{1.26} & $3.8\times10^{-5}$\\
+\textbf{selected} & \textbf{0.7} & \textbf{0.75} & \textbf{2.02\,\%} & \textbf{4.84 s} & \textbf{1.04} & \textbf{3.38} & \textbf{\ang{2.38}} & $\bm{1.7\times10^{-4}}$\\
+fast     & 1.2 & 0.80 & 20.7\,\% & 14.9 s & 2.47 & 1.42 & \ang{7.72} & $3.4\times10^{-3}$\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The slow tuning meets the targets only barely ($T_s=7.05\le8$\,s). The selected tuning
+meets them with margin ($M_p=2.0\,\%$, $T_s=4.84$\,s) and satisfies the bandwidth ratio.
+The fast tuning violates the time-scale separation (ratio 1.42). It was designed for
+$\zeta=0.8$ assuming a perfect attitude loop, but the actual attitude lags its reference
+(\cref{fig:D3}, middle), the extra phase lag of $T_\phi$ near the outer crossover removes
+damping, and the response overshoots by 20.7\,\% and settles only after 14.9\,s. The tilt
+needed is three times larger and the control effort is about 20 times higher than for the
+selected tuning. A faster outer loop therefore does not give a faster response; beyond the
+separation limit it gives a worse one.
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.75\textwidth]{D3_tunings.png}
+\caption{D.3: horizontal step for three tunings: position, attitude reference (dashed)
+and attitude (solid), and difference-channel input $u_\Delta$.}
+\label{fig:D3}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{Nonlinear Test with the Horizontal Loop}
+Test C.4 is repeated with $x_{\mathrm{ref}}=0$, $y_{\mathrm{ref}}=1$\,m and the horizontal loop
+closed (\cref{fig:C4D4}, blue). The horizontal loop now notices the drift, commands a
+counter-tilt and brings the vehicle back: the largest excursion is \SI{0.018}{m} and
+$x(15)=\SI{1.6e-5}{m}$, compared to $x(15)=\SI{-13.5}{m}$ in C.4. The largest attitude is
+the initial \ang{10} and the altitude never drops below \SI{0.991}{m}.
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.72\textwidth]{C4_D4_nonlinear.png}
+\caption{C.4 / D.4: nonlinear response from $\phi(0)=\ang{10}$ without and with the
+horizontal loop.}
+\label{fig:C4D4}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\FloatBarrier
+\section{Actuator Limits, Anti-Windup and the First Mission}
+\label{sec:E}
+
+\subsection{Limits and Signal Chain}
+After the mixer, each rotor voltage is first saturated to $[0,V_{\max}]$ and then
+rate-limited to $|\dot v_i|\le R_v=30$\,V/s. The rate limiter starts at $v_0$. The
+requested voltages $v_i^{\mathrm{cmd}}$ and the applied voltages $v_i$ are logged
+separately (\texttt{v1\_cmd}, \texttt{v2\_cmd}, \texttt{v1}, \texttt{v2}). The realized
+sum channel used by the anti-windup is $u_\Sigma^{\mathrm{act}}=v_1+v_2-2v_0$.
+
+In Simulink the chain is: \texttt{Scenario} (references and disturbances) $\to$
+\texttt{CtrlOut} (controllers and mixer) $\to$ \texttt{Sat} $\to$ \texttt{Rate}
+$\to$ \texttt{Plant} $\to$ \texttt{IntZ}. The controller states (integrator $I_y$ and the
+three derivative filters) are integrated in \texttt{IntC} from the derivatives computed in
+\texttt{CtrlDer}. A \texttt{Stop} block ends the run if $y\le0$.
+
+\subsection{Anti-Windup}
+The altitude integrator is protected by back-calculation from the realized channel:
+\begin{equation}
+u^{\mathrm{cmd}}_\Sigma = u_{y,PD}+I_y,\qquad
+\dot I_y = K_{Iy}e_y + k_{aw}\bigl(u^{\mathrm{act}}_\Sigma-u^{\mathrm{cmd}}_\Sigma\bigr).
+\end{equation}
+Because $u^{\mathrm{act}}_\Sigma$ is computed after the saturation \emph{and} the rate limiter,
+the same mechanism handles both limits. The gain was chosen with the common rule
+$k_{aw}=1/\sqrt{T_iT_d}$ with $T_i=K_P/K_I$ and $T_d=K_D/K_P$, which gives
+$k_{aw}=\SI{1.283}{s^{-1}}$. This places the tracking time constant between the
+derivative and integral time constants.
+The attitude and horizontal controllers are PD controllers and contain no integrator, so
+they cannot wind up. The derivative filters are stable first-order filters driven by
+measurements, not by the control error, so they are not affected by saturation either.
+
+\subsection{Stress Test}
+With $V_{\max}=1.05v_0=\SI{8.63}{V}$ and the rate limit active, $y_{\mathrm{ref}}$ is stepped from
+1 to 2.5\,m and $x_{\mathrm{ref}}$ from 0 to 0.5\,m at $t=1$\,s. Hover needs $v_0$, so only
+\SI{0.41}{V} per rotor is left for climbing.
+
+\begin{table}[!htbp]
+\centering
+\caption{E.3 stress test, with and without anti-windup (25\,s run).}
+\label{tab:E3}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+ & with AW & without AW\\
+\midrule
+time at limit, rotor 1 / rotor 2 & 1.22 s / 1.22 s & 1.69 s / 1.69 s\\
+time with both rotors at limit & 1.22 s & 1.69 s\\
+max $I_y$ & 6.13 V & 10.89 V\\
+max $y$ (overshoot) & 2.563 m (4.2\,\%) & 3.160 m (44.0\,\%)\\
+2\,\% settling time of $y$ & 3.38 s & 4.55 s\\
+2\,\% settling time of $x$ & 5.43 s & 5.90 s\\
+max $|\phi|$ & \ang{1.23} & \ang{1.27}\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Windup and recovery.} Right after the step the requested voltage is far above
+8.63\,V (\cref{fig:E3}, bottom), so both rotors are at the limit and the vehicle climbs with
+a constant, small thrust surplus. The error stays large for more than a second, and without
+anti-windup $I_y$ keeps integrating it up to 10.9\,V, although no more voltage can be
+applied. When the vehicle reaches 2.5\,m the stored integral keeps the command saturated,
+the vehicle overshoots to 3.16\,m, and the error must remain negative long enough to unwind
+$I_y$ back to the steady value of about 5.7\,V. This is the 44\,\% overshoot in
+\cref{tab:E3}. With back-calculation the difference
+$u^{\mathrm{act}}_\Sigma-u^{\mathrm{cmd}}_\Sigma<0$ bleeds the integrator while the rotors are
+saturated, so $I_y$ peaks at only 6.1\,V, the rotors leave the limit 0.47\,s earlier and the
+overshoot is 4.2\,\%.
+
+\paragraph{Why the horizontal response is delayed.} While \emph{both} rotors are at
+$V_{\max}$, $u_\Delta^{\mathrm{act}}=v_2-v_1=0$ whatever the attitude controller requests: the
+mixer cannot raise one rotor, and the sum request keeps both rotors pinned at the limit.
+With no differential torque the vehicle cannot tilt, so it cannot accelerate in $x$. The
+horizontal motion therefore starts only after the rotors leave the limit (around $t=2.2$\,s
+with AW and $t=2.7$\,s without, \cref{fig:E3}), and $x$ settles 0.47\,s later without AW.
+Saturation of one channel thus couples the two channels that are independent in the linear
+design.
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.72\textwidth]{E3_stress.png}
+\caption{E.3 stress test: altitude, horizontal position, integrator state $I_y$ and
+rotor voltages, with and without anti-windup.}
+\label{fig:E3}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{The 50\,s Mission}
+\label{sec:mission}
+The mission of the project statement is flown with the final classical controller
+(attitude PD, altitude PID with $b=0.5$ and back-calculation AW, horizontal PD with
+$\omega_{n,x}=0.7$), $V_{\max}=12$\,V and the rate limit. The waypoints are used directly,
+without a prefilter (\texttt{G.Tf = 0}); the same reference processing is used in all
+comparisons. The signed mission errors are reported as $e_x=x-x_{\mathrm{ref}}$ and $e_y=y-y_{\mathrm{ref}}$. Disturbances: $d_x=0.15mg$ for $10\le t<11$\,s and $d_y=-0.10mg$ from $t=25$\,s.
+
+\begin{table}[!htbp]
+\centering
+\caption{E.4 mission metrics, with the nominal step and a step twice as small.}
+\label{tab:E4}
+\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+Metric & $T_s=1$ ms & $T_s=0.5$ ms\\
+\midrule
+RMS $e_x$ / RMS $e_y$ & 0.505 m / 0.105 m & 0.505 m / 0.105 m\\
+final $e_x$ / final $e_y$ & $-5.3\times10^{-7}$ m / $\approx0$ & $-2.3\times10^{-7}$ m / $\approx0$\\
+max $|\phi|$ & \ang{8.73} & \ang{8.69}\\
+max $|\phi_{\mathrm{ref}}|$ & \ang{9.89} & \ang{9.71}\\
+min $y$ & 0.989 m & 0.991 m\\
+peak applied voltage & 9.88 V & 9.88 V\\
+voltage-limited fraction, rotor 1 / 2 & 0.22\,\% / 0.21\,\% & 0.22\,\% / 0.21\,\%\\
+$E_u=\int[(v_1-v_0)^2+(v_2-v_0)^2]\dd t$ & 10.22 V$^2$s & 10.29 V$^2$s\\
+peak $|x-a|$ after the $d_x$ pulse & 1.30 m & 1.31 m\\
+return within 0.05 m (from $t=10$\,s) & 4.44 s ($t=14.44$\,s) & 4.47 s\\
+ground contact & no & no\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\paragraph{Discussion.} All mission goals are met: the final position errors are far below
+0.05\,m (the altitude integrator removes the constant $d_y$ offset), there is no ground
+contact and $|\phi|\le\ang{8.73}\ll\ang{25}$. The attitude reference limiter at \ang{20} is
+never active. The rotors are voltage-limited only 0.2\,\% of the time; this comes from the
+rate limiter at the reference steps, where the requested voltage changes faster than
+30\,V/s, and the peak applied voltage of 9.88\,V leaves margin to $V_{\max}$.
+
+The large RMS $e_x$ is dominated by the waypoint jumps themselves (errors of up to
+$2a=1.94$\,m at $t=17$\,s) and by the $d_x$ pulse. The pulse is strong: $0.15g$ for 1\,s
+gives about \SI{1.47}{m/s} of horizontal velocity before the controller can react through the
+attitude loop, and the vehicle is pushed 1.30\,m past the waypoint. It returns within
+0.05\,m at $t=14.44$\,s, before the next waypoint change at $t=17$\,s. At $t=25$\,s the
+force $d_y$ causes an altitude dip of about 0.1\,m that the integrator removes, as in C.3.
+The step-size check shows that halving $T_s$ changes the main metrics by less than 1\,\%,
+so the results are not affected by discretization.
+
+
+\begin{figure}[!htbp]
+\centering
+\reportgraphic[0.95\textwidth]{E4_mission.png}
+\caption{E.4 mission: position vs.\ waypoints, attitude and its reference, rotor voltages.
+The shaded band is the $d_x$ pulse; the dotted line marks the onset of $d_y$.}
+\label{fig:E4}
+\end{figure}
+
+\FloatBarrier

@@ -1,15 +1,22 @@
 \documentclass[11pt,a4paper]{article}
 
-% Overleaf compiler: LuaLaTeX
+% Overleaf compiler: pdfLaTeX
 \usepackage[a4paper,margin=1.9cm]{geometry}
-\usepackage{fontspec}
-\usepackage[english,bidi=basic,provide=*]{babel}
-\babelprovide[import,onchar=ids fonts]{english}
-\babelfont{rm}{Noto Sans}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
 \usepackage{amsmath,amssymb,booktabs,tabularx,array,graphicx,adjustbox}
 \usepackage{placeins}
+\usepackage{bm,siunitx,subcaption,listings}
+\sisetup{per-mode=symbol}
+\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\dd}{\,\mathrm{d}}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,frame=single,breaklines=true}
 \usepackage{xcolor}
 \usepackage{hyperref}
+\usepackage{cleveref}
 
 \definecolor{ituBlue}{RGB}{20,60,110}
 \definecolor{mutedGray}{RGB}{90,90,90}
@@ -30,10 +37,13 @@
 \raggedbottom
 \setlength{\emergencystretch}{2em}
 
-% Missing sections can be omitted while team members are writing.
-% #1 is the section counter just before the first included Part.
 \newcommand{\reportpart}[2]{%
-  \IfFileExists{#2}{\FloatBarrier\ifnum#1>0\clearpage\fi\setcounter{section}{#1}\input{#2}\FloatBarrier}{}%
+  \IfFileExists{#2}{%
+    \FloatBarrier
+    \setcounter{section}{#1}%
+    \input{#2}%
+    \FloatBarrier
+  }{}%
 }
 
 % Search the usual figure locations; show an explicit placeholder if missing.
@@ -47,13 +57,45 @@
   }%
 }
 
-\title{\textbf{Control of a Planar Dual-Rotor Vehicle}\\[4pt]
-\large KON314E -- Term Project Report}
-\author{Team 4}
-\date{}
-
+% Fill in the four names and student IDs before submission.
 \begin{document}
-\maketitle
+\begin{titlepage}
+    \centering
+    \vspace*{1.4cm}
+    {\Large\bfseries Istanbul Technical University\par}
+    \vspace{.4cm}
+    {\large KON314E -- Control Systems Theory\par}
+    {\normalsize Fall 2026--2027\par}
+    \vspace{2.0cm}
+    {\color{ituBlue}\rule{\linewidth}{1.2pt}\par}
+    \vspace{.65cm}
+    {\Huge\bfseries Control of a Planar\par
+    Dual-Rotor Vehicle\par}
+    \vspace{.55cm}
+    {\Large Term Project Report\par}
+    \vspace{.65cm}
+    {\color{ituBlue}\rule{\linewidth}{1.2pt}\par}
+    \vspace{1.2cm}
+    {\Large\bfseries Team 4\par}
+    \vspace{.75cm}
+    \begin{tabular}{@{}p{.53\linewidth}p{.26\linewidth}@{}}
+        \toprule
+        \textbf{Student Name} & \textbf{Student ID}\\
+        \midrule
+        \rule{0pt}{2.4em}Hasan Pul & 040230649\\
+        \rule{0pt}{2.4em}Zeynep Azra Doğan & 040220011\\
+        \rule{0pt}{2.4em}Gökhan Emre Yazıcı & 040230635\\
+        \rule{0pt}{2.4em}Emre Kaan Çandır & 040230525\\
+        \bottomrule
+    \end{tabular}
+    \vfill
+    {\large Instructor: Assoc. Prof. İlker Üstoğlu\par}
+    {\large Teach. Assistant: Res. Asst. Murat Furkan
+Mansur\par}
+    \vspace{.5cm}
+    {\large 20 December 2026\par}
+    \vspace{.5cm}
+\end{titlepage}
 \tableofcontents
 \clearpage
 
@@ -77,9 +119,284 @@
 \end{itemize}
 All equations, parameter values, MATLAB implementations, and analytical conclusions were independently verified by the author, who takes full responsibility for the accuracy and reproducibility of the submitted work.
 
-\subsection*{Parts F and G}
-ChatGPT was used to assist with controller derivations, MATLAB implementation and debugging, interpretation of simulation outputs, and preparation of the report sections.
+\subsection*{Parts C, D and E}
 
-% Add team member names and contributions for Parts C--E, F--G, and H--I.
-% Add AI-use declarations for the remaining sections.
+\textbf{Author Contribution.} The author responsible for Parts~C,
+D and~E carried out the design of the PD/PID controllers for the
+attitude and altitude loops, the closed-loop stability and
+transient-response analyses, the comparison of linear and
+nonlinear closed-loop simulations, and the evaluation of
+disturbance rejection and actuator saturation effect]. The author
+also implemented the corresponding MATLAB scripts,
+generated the simulation results and animations, and prepared the
+relevant report sections.
+
+\textbf{AI Tool Usage Declaration.} In accordance with the course
+policy, an AI assistant (Claude) was used as a supporting tool for:
+\begin{itemize}
+    \item Clarifying MATLAB syntax and functions, including figure
+    formatting and exporting the vehicle animation as a video file.
+
+    \item Supporting debugging and numerical cross-checking of the
+    controller design and simulation results.
+
+    \item Editing the language and LaTeX formatting of the
+    corresponding report sections.
+\end{itemize}
+
+All mathematical derivations, controller designs, MATLAB
+implementations, and simulation results were reviewed and verified
+by the author, who takes full responsibility for the accuracy and
+reproducibility of the submitted work.
+
+\subsection*{Parts F and G}
+
+\textbf{Author Contribution.} The author responsible for Parts~F
+and~G carried out the design and implementation of the lead--lag
+compensator and cascaded altitude controller, the comparison of
+frequency-domain and time-domain performances, the gain and phase
+margin analyses, the parameter robustness tests, and the
+investigation of time-delay effects using exact delay models and
+first-order Padé approximations. The author also performed the
+corresponding MATLAB simulations and prepared the relevant report
+sections.
+
+\textbf{AI Tool Usage Declaration.} In accordance with the course
+policy, ChatGPT was used as a supporting tool for:
+\begin{itemize}
+    \item Assisting with controller derivations, lead--lag
+    compensator design, and frequency-domain analysis.
+    \item Supporting MATLAB implementation, debugging, and
+    numerical verification.
+    \item Structuring and editing the corresponding report
+    sections.
+\end{itemize}
+
+All controller designs, mathematical derivations, MATLAB
+implementations, and simulation results were reviewed and verified
+by the author, who takes full responsibility of the submitted work.
+
+\subsection*{Parts H and I}
+
+\textbf{Author Contribution.} The author responsible for Parts~H
+and~I carried out the design of state-feedback controllers with
+integral action, controllability and numerical conditioning
+analyses, pole placement, nonlinear controller implementation,
+and the development of the back-calculation anti-windup mechanism.
+The author also performed comparisons with classical controllers,
+developed the two-vehicle load-sharing simulation, evaluated
+coordination and safety constraints, investigated the effect of
+integral action during payload pickup, and prepared the
+corresponding report sections.
+
+\textbf{AI Tool Usage Declaration.} ChatGPT was used as a supporting tool for:
+\begin{itemize}
+    \item Understanding the work completed by other team members
+    in Parts~A--G, including the existing MATLAB codebase,
+    the purpose of individual files and functions.
+
+    \item Supporting MATLAB implementation, debugging, numerical
+    verification, and integration of Parts~H and~I into the
+    existing project structure.
+
+
+    \item Structuring and editing the corresponding report
+    sections, including mathematical expressions, tables,
+    and figure descriptions.
+\end{itemize}
+
+Mthematical derivations, controller designs, MATLAB
+codes and simulation results were reviewed and verified
+by the author, who takes full responsibility for the accuracy
+and reproducibility of the submitted work.
+
+\clearpage
+\section*{Individual Assessment Report}
+\addcontentsline{toc}{section}{Individual Assessment Report}
+
+Each team member evaluates the contributions of all four
+members, including themselves, on a scale of 0 to 100.
+
+\newcommand{\PendingScore}{\dotfill}
+
+\newcommand{\filledpanel}[4]{%
+  \fbox{\begin{minipage}[t]{\dimexpr.48\textwidth-2\fboxsep-2\fboxrule\relax}
+    \footnotesize
+    \textbf{Evaluator #1}\par\smallskip
+    Name: #2\par\smallskip
+    Student ID: #3\par\medskip
+
+    \setlength{\tabcolsep}{3pt}
+    \renewcommand{\arraystretch}{1.15}
+
+    \begin{tabularx}{\linewidth}{
+      @{}>{\raggedright\arraybackslash}p{.28\linewidth}
+      c
+      >{\raggedright\arraybackslash}X@{}
+    }
+      \toprule
+      \textbf{Member} & \textbf{Score} & \textbf{Brief justification}\\
+      \midrule
+      #4
+      \bottomrule
+    \end{tabularx}
+  \end{minipage}}%
+}
+
+% ==================================================
+% Evaluator 1 - Gökhan Emre Yazıcı
+% ==================================================
+
+\noindent
+\filledpanel{1}{Gökhan Emre Yazıcı}{040230635}{%
+
+  Gökhan Emre Yazıcı (Self, A--B)
+  & 100 &
+  Built nonlinear/linear plant models, open-loop tests,
+  and P-control analysis (Parts A--B), and wrote
+  those sections.\\
+
+  \midrule
+
+  Emre Kaan Çandır (C--E)
+  & 100 &
+  Designed classical PD/PID and horizontal cascade
+  controllers, anti-windup, and the 50~s mission
+  (Parts C--E), and wrote those sections.\\
+
+  \midrule
+
+  Hasan Pul (F--G)
+  & 100 &
+  Developed the lead--lag vertical-speed cascade,
+  stability margins, robustness, and delay analyses
+  (Parts F--G), and wrote those sections.\\
+
+  \midrule
+
+  Zeynep Azra Doğan (H--I)
+  & 100 &
+  Designed integral state-feedback control and
+  the two-vehicle load-sharing mission
+  (Parts H--I), and wrote those sections.\\
+}%
+\hfill
+% ==================================================
+% Evaluator 2 - Emre Kaan Çandır
+% ==================================================
+\filledpanel{2}{Emre Kaan Çandır}{040230525}{%
+
+  Gökhan Emre Yazıcı (A--B)
+  & 100 &
+  Built the nonlinear and linearized plant models
+  and the open-loop validation, which the rest of
+  the project depended on; also did the
+  Routh--Hurwitz and root-locus analysis.\\
+
+  \midrule
+
+  Emre Kaan Çandır (Self, C--E)
+  & 100 &
+  Completed Parts C--E, including controller design,
+  simulations and the vehicle animation;
+  prepared the corresponding report sections on time.\\
+
+  \midrule
+
+  Hasan Pul (F--G)
+  & 100 &
+  Designed the lead--lag and cascaded altitude
+  controllers; carried out thorough margin,
+  robustness and time-delay analyses.\\
+
+  \midrule
+
+  Zeynep Azra Doğan (H--I)
+  & 100 &
+  Implemented state feedback with integral action
+  and anti-windup, integrated the full codebase
+  and developed the two-vehicle load-sharing simulation.\\
+}
+
+\par\vspace{0.5cm}
+
+% ==================================================
+% Evaluator 3 - Hasan Pul
+% ==================================================
+
+\noindent
+\filledpanel{3}{Hasan Pul}{040230649}{%
+
+  Gökhan Emre Yazıcı (A--B)
+  & 100 &
+  Established the mathematical and simulation
+  foundation of the project through plant modeling,
+  open-loop verification and proportional
+  control analysis.\\
+
+  \midrule
+
+  Emre Kaan Çandır (C--E)
+  & 100 &
+  Developed the classical control architecture,
+  implemented actuator limits and anti-windup,
+  and validated the single-vehicle mission.\\
+
+  \midrule
+
+  Hasan Pul (Self, F--G)
+  & 100 &
+  Designed and validated the lead--lag compensator
+  and altitude cascade. Investigated stability
+  margins, parameter uncertainty, time delay
+  and Padé approximation, and prepared
+  Parts F--G of the report.\\
+
+  \midrule
+
+  Zeynep Azra Doğan (H--I)
+  & 100 &
+  Extended the project with integral state-feedback
+  control, comparative performance tests and the
+  cooperative two-vehicle load-sharing mission.\\
+}%
+\hfill
+% ==================================================
+% Evaluator 4 - Zeynep Azra Doğan
+% ==================================================
+\filledpanel{4}{Zeynep Azra Doğan}{040230649}{%
+
+  Gökhan Emre Yazıcı (A--B)
+  & 100 &
+  Implemented and verified the nonlinear and
+  linearized plant models, providing a reliable
+  foundation for subsequent controller designs.\\
+
+  \midrule
+
+  Emre Kaan Çandır (C--E)
+  & 100 &
+  Designed the classical attitude, altitude and
+  horizontal controllers.\\
+
+  \midrule
+
+  Hasan Pul (F--G)
+  & 100 &
+  Developed the frequency-domain controller,
+  investigated robustness against parameter
+  variations and motor-input delay, and
+  documented the corresponding results.\\
+
+  \midrule
+
+  Zeynep Azra Doğan (Self, H--I)
+  & 100 &
+  Designed augmented state-feedback controllers
+  through controllability analysis and pole
+  placement. Implemented integral action and
+  anti-windup, the two-vehicle mission, the project code and prepared
+  Parts H--I of the report.\\
+}
+
 \end{document}

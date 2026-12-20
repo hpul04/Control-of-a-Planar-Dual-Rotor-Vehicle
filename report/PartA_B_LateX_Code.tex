@@ -1,7 +1,8 @@
 \section*{System Parameters and Simulation Setup}
 \addcontentsline{toc}{section}{System Parameters and Simulation Setup}
+\label{sec:params}
 
-All plant and mission constants for Team~4 were generated via the provided \texttt{teamParameters.m} script. Before running any experiments, the script was verified against the reference Team~99 test case, yielding the expected hover voltage $v_0 = 8.0972\text{ V}$. Table~\ref{tab:params} lists both the assigned and derived hover parameters for Team~4.
+All plant and mission constants for Team~4 were generated via the provided \texttt{teamParameters.m} script. Before running any experiments, the script was verified against the reference Team~99 test case, yielding the expected hover voltage $v_0 = 8.0972\text{ V}$, together with $\omega_0=616.69$\,rad/s, $K_y=1.2115$ and $K_\phi=17.367$. Table~\ref{tab:params} lists both the assigned and derived hover parameters for Team~4. With $\xi_j=(\mathrm{mod}(p_jX+q_j,101)-50)/50$ and $X=4$, we obtain $\xi=(0.16,\,-0.66,\,-0.32,\,0.48)$. Controller gains are kept in the separate structure \texttt{G}.
 
 \begin{table}[!htbp]
 \centering
@@ -27,11 +28,36 @@ Rate limit ($R_v$) & $30.0$ & V/s & Attitude gain ($K_\phi$) & $16.752$ & $\text
 \end{adjustbox}
 \end{table}
 
-Hover feasibility was checked for both unloaded and loaded conditions. The unloaded hover voltage $v_0 = 8.2151\text{ V}$ is well below $V_{\max} = 12\text{ V}$. With half of the payload mass added ($m + m_L/2 = 0.91152\text{ kg}$), the required hover voltage rises to $v_{0,\text{loaded}} = 8.7134\text{ V}$, which still leaves an adequate control margin below $V_{\max}$.
+Hover feasibility was checked for both unloaded and loaded conditions. The unloaded hover voltage $v_0 = 8.2151\text{ V}$ is well below $V_{\max} = 12\text{ V}$, leaving a nominal voltage headroom of $3.785$\,V per rotor. With half of the payload mass added ($m + m_L/2 = 0.91152\text{ kg}$), the required hover voltage rises to $v_{0,\text{loaded}} = 8.7134\text{ V}$, which still leaves an adequate control margin below $V_{\max}$.
 
 For all Part~A time-domain simulations, the nonlinear and linearized differential equations were integrated in MATLAB using \texttt{ode45} with tight tolerances (\texttt{RelTol} $= 10^{-8}$, \texttt{AbsTol} $= 10^{-10}$, \texttt{MaxStep} $= 0.005\text{ s}$). A terminal ground-contact event stops the nonlinear simulation if $y \le 0$. Unless stated otherwise, every run starts from hover at $x(0)=0$, $y(0)=1\text{ m}$, $\phi(0)=0$, zero velocities, and $\omega_1(0)=\omega_2(0)=\omega_0$. All internal calculations use radians, with degrees used only for reporting and plots.
 
+\paragraph{Simulation settings for Parts C--E.}
+\begin{itemize}
+\item \textbf{Linear tests} (C.1--C.3, D.1--D.3): closed-loop state-space models built from
+the implemented controller structure, simulated with \texttt{lsim} on a uniform
+\SI{2}{ms} grid. Durations: 15\,s (C.2, C.3 setpoint-weight study), 25\,s (C.3), 20\,s (D.3).
+Initial state: hover (all perturbations zero).
+\item \textbf{Nonlinear tests} (C.4, D.4, E.3, E.4): the eight-state plant described in Section~\ref{sec:A} (equations (1)--(5) of the project statement)
+integrated with a fixed-step fourth-order Runge--Kutta scheme, $T_s=\SI{1}{ms}$, in the
+script \texttt{main.m}. The Simulink model \texttt{dual\_rotor\_project.slx} uses the same
+equations with solver \texttt{ode4}, fixed step \SI{1e-3}{s}. Initial conditions follow the hover conditions above (Section 2.2 of the project statement), except where an initial attitude is stated.
+\item \textbf{Derivative filter:} $\tau_D=\SI{0.01}{s}=10\,T_s$, which satisfies
+$\tau_D\ge10T_s$. The filters act on perturbation signals ($y-y_0$, $\phi$, $x$) and the
+attitude filter is initialized at $\phi(0)$, so there is no derivative kick at $t=0$.
+\item \textbf{Step-size check:} the E.4 mission is repeated with $T_s=\SI{0.5}{ms}$
+(\cref{tab:E4}); all metrics agree to within a few percent.
+\end{itemize}
+
+\paragraph{Metrics.} Overshoot $M_p$ and the 2\,\% settling time $T_s$ are measured relative
+to the step size, from the instant of the step; a settling time counts only if the response
+stays inside the band until the end of the run. Voltage-limited time is the time in which
+the applied voltage differs from the requested one by more than \SI{1e-9}{V}.
+
+\FloatBarrier
+
 \section{Plant Implementation and Open-Loop Verification}
+\label{sec:A}
 
 \subsection{State-Space Implementation and Signal Conventions}
 
@@ -57,6 +83,8 @@ Disturbances & $d_x, d_y, d_\phi$ & External horizontal force (N), vertical forc
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\FloatBarrier
 
 \subsection{Hover Equilibrium Verification}
 
@@ -92,6 +120,8 @@ again with build-up time constant $\tau_m = 0.0846\text{ s}$. As shown in Figure
 \label{fig:a3_diff}
 \end{figure}
 
+\FloatBarrier
+
 \subsection{Initial Attitude Angle Comparison}
 
 To evaluate the validity range of the small-angle approximation, both models were simulated for $1\text{ s}$ with hover voltages ($v_1 = v_2 = v_0$) and no controller from three initial angles: $\phi(0) \in \{2^\circ, 10^\circ, 25^\circ\}$, set directly in the state-space initial conditions (Figure~\ref{fig:a4_angles}). Table~\ref{tab:phi_test} summarizes the positions at $t = 1\text{ s}$.
@@ -123,7 +153,10 @@ $25^\circ$ & $-2.140$ & $-2.074$ & $1.000$ & $0.540$ \\
 
 The small-angle linear model is adequate for horizontal motion up to roughly $10^\circ$ (where $\sin\phi \approx \phi$ holds within $0.5\%$), but it completely misses the vertical coupling. In the linear model, $\cos\phi \approx 1$ keeps the vertical acceleration at zero, so $y$ remains fixed at $1\text{ m}$. In the nonlinear vehicle, tilting with constant hover thrust reduces the vertical thrust component to $mg\cos\phi$, producing a downward acceleration $\ddot{y} = g(\cos\phi - 1) < 0$. This altitude drop is negligible at $2^\circ$ ($0.003\text{ m}$), noticeable at $10^\circ$ ($0.075\text{ m}$), and severe at $25^\circ$ ($0.460\text{ m}$ in $1\text{ s}$).
 
+\FloatBarrier
+
 \section{Proportional Control Analysis}
+\label{sec:B}
 
 \subsection{Characteristic Polynomial and Routh--Hurwitz Criterion}
 
