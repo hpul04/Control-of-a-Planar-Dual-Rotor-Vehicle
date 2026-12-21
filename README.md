@@ -29,17 +29,17 @@ The optional arguments are `main(parts, animate, useSimulink)`. The first argume
 
 All commands below are run from the project root. The time ranges are **rough planning estimates, not measured benchmarks**; actual wall-clock time depends on the computer, MATLAB startup, figure export and Simulink model compilation. Animation playback is excluded.
 
-| Report part | MATLAB command | Experiments | Approximate runtime (estimate) |
+| Report part | MATLAB command | Experiments |
 |---|---|---|---|
-| A | `main('A')` | A.2 hover equilibrium; A.3 common and differential voltage steps; A.4 initial-angle linear/nonlinear comparison | 5–30 s |
-| B | `main('B')` | B.1–B.4 Routh–Hurwitz, root locus, unstable proportional response and vertical-speed comparison | 5–30 s |
-| C | `main('C')` | C.1 controller design analysis; C.2 step tests; C.3 disturbance and integral action; C.4 nonlinear attitude test | 15–90 s |
-| D | `main('D')` | D.1–D.4 horizontal cascade, bandwidth, three tunings and nonlinear comparison | 10–60 s |
-| E | `main('E')` | E.3 saturation/anti-windup stress test; E.4 classical single-vehicle mission, finer-step repeat and Simulink validation | 30 s–3 min |
-| F | `main('F')` | F.1–F.4 proportional baseline, lead–lag design, step/ramp and outer altitude loop; F.5 nonlinear speed and altitude tests | 15–90 s |
-| G | `main('G')` | G.1 margins; G.2 five parameter cases; G.3 four delay cases; G.4 first-order Padé comparison | 1–5 min |
-| H | `main('H')` | H.1–H.3 controllability, pole placement and implementation; H.4 comparisons; H.5 single-vehicle mission and anti-windup test | 30 s–3 min |
-| I | `main('I')` | I.1–I.4 two-vehicle mission, coordination/constraints, finer-step verification, pickup with/without integral action and modeling limitations | 30 s–3 min |
+| A | `main('A')` | A.2 hover equilibrium; A.3 common and differential voltage steps; A.4 initial-angle linear/nonlinear comparison |
+| B | `main('B')` | B.1–B.4 Routh–Hurwitz, root locus, unstable proportional response and vertical-speed comparison |
+| C | `main('C')` | C.1 controller design analysis; C.2 step tests; C.3 disturbance and integral action; C.4 nonlinear attitude test | 
+| D | `main('D')` | D.1–D.4 horizontal cascade, bandwidth, three tunings and nonlinear comparison | 
+| E | `main('E')` | E.3 saturation/anti-windup stress test; E.4 classical single-vehicle mission, finer-step repeat and Simulink validation | 
+| F | `main('F')` | F.1–F.4 proportional baseline, lead–lag design, step/ramp and outer altitude loop; F.5 nonlinear speed and altitude tests | 
+| G | `main('G')` | G.1 margins; G.2 five parameter cases; G.3 four delay cases; G.4 first-order Padé comparison | 
+| H | `main('H')` | H.1–H.3 controllability, pole placement and implementation; H.4 comparisons; H.5 single-vehicle mission and anti-windup test | 
+| I | `main('I')` | I.1–I.4 two-vehicle mission, coordination/constraints, finer-step verification, pickup with/without integral action and modeling limitations | 
 
 The complete default run may take several minutes (roughly 4–20 minutes as a planning estimate). To obtain the actual time on the submission computer, for example:
 
